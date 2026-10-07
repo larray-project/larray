@@ -121,6 +121,17 @@ def test_getitem():
     assert list(res.key) == list(code2.labels)
 
 
+def test_set_labels_attribute_after_lookup():
+    a = Axis('a=a0,a1')
+    assert a.index('a1') == 1
+    assert a.index(['a0', 'a1']).tolist() == [0, 1]
+    a.labels = ['x0', 'x1']
+    assert a.index('x1') == 1
+    assert a.index(['x0', 'x1']).tolist() == [0, 1]
+    with must_raise(KeyError, "'a1'"):
+        a.index('a1')
+
+
 def test_index():
     # a normal axis
     time = Axis([2007, 2009], 'time')

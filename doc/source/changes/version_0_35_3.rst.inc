@@ -34,6 +34,11 @@ Fixes
   array key with more than one dimension (closes :issue:`1203`).
   This was a regression in larray 0.35.1.
 
+* fixed looking up labels of an axis after replacing its labels in place
+  (``axis.labels = new_labels``): the positions of the old labels were used if some labels had
+  already been looked up. Note that replacing the labels of an axis in place is discouraged: use
+  ``arr.set_labels()`` instead.
+
 
 Dependencies
 ^^^^^^^^^^^^
