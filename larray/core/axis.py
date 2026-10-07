@@ -313,6 +313,10 @@ class Axis(ABCAxis):
         self._length = length
         self._labels = labels
         self._iswildcard = iswildcard
+        # the cached lookup structures are derived from the labels
+        self.__mapping = None
+        self.__sorted_keys = None
+        self.__sorted_values = None
 
     def by(self, length, step=None, template=None) -> Tuple[Group, ...]:
         r"""Split axis into several groups of specified length.
