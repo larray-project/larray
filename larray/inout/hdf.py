@@ -19,6 +19,17 @@ from larray.inout.pandas import df_asarray
 from larray.example import get_example_filepath         # noqa: F401
 
 
+def _raise_if_python2_file(store, key):
+    """Raise a clear error for files written using Python 2, which pandas >= 3 cannot read."""
+    node = store.get_node(key)
+    # Python 2 versions of pandas stored their attributes as bytes
+    if node is not None and isinstance(getattr(node._v_attrs, 'pandas_type', None), bytes):
+        raise ValueError(f"{store.filename} was written by an old version of pandas (using "
+                         f"Python 2), which pandas 3 or later cannot read. Please convert it to "
+                         f"the current format by loading it and saving it again using pandas < 3, "
+                         f"e.g. with: larray.Session(old_path).save(new_path)") from None
+
+
 # for backward compatibility (larray < 0.29) but any object read from an hdf file should have
 # an attribute 'type'
 def _get_type_from_attrs(attrs):
@@ -83,6 +94,9 @@ def read_hdf(filepath_or_buffer, key, fill_value=nan, na=nan, sort_rows=False, s
         except KeyError:
             filepath = filepath_or_buffer if isinstance(filepath_or_buffer, HDFStore) else store.filename
             raise KeyError(f'No item with name {key} has been found in file {filepath}')
+        except TypeError:
+            _raise_if_python2_file(store, key)
+            raise
         attrs = store.get_storer(key).attrs
         writer = attrs.writer if 'writer' in attrs else None
         _type = _get_type_from_attrs(attrs)
@@ -153,7 +167,17 @@ class PandasHDFHandler(FileHandler):
     def item_types(self) -> Dict[str, str]:
         handle = self.handle
         keys = [key.strip('/') for key in handle.keys()]
-        types = {key: _get_type_from_attrs(handle.get_storer(key).attrs) for key in keys if '/' not in key}
+        types = {}
+        for key in keys:
+            if '/' in key:
+                continue
+            try:
+                storer = handle.get_storer(key)
+            # PERF203: the try only costs anything when an exception is raised
+            except TypeError:  # noqa: PERF203
+                _raise_if_python2_file(handle, key)
+                raise
+            types[key] = _get_type_from_attrs(storer.attrs)
         # ---- for backward compatibility (LArray < 0.33) ----
         # axes
         types.update({key.split('/')[-1]: 'Axis_Backward_Comp' for key in keys if '__axes__' in key})

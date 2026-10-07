@@ -1,6 +1,14 @@
 ﻿.. py:currentmodule:: larray
 
 
+Miscellaneous improvements
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+* loading an HDF file written using Python 2 with pandas 3 or later (which cannot read such files)
+  now raises a clear error message explaining how to convert the file, instead of an obscure
+  ``TypeError``.
+
+
 Fixes
 ^^^^^
 
