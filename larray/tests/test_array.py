@@ -19,7 +19,7 @@ from larray import (
     Array, LArray, Axis, AxisCollection, LGroup, IGroup, Metadata,
     zeros, zeros_like, ndtest, empty, ones, full, eye, diag, stack, sequence,
     asarray, union, clip, exp, where, X, mean, inf, nan, isnan, round,
-    read_hdf, read_csv, read_eurostat, read_excel, open_excel,
+    read_hdf, read_csv, read_eurostat, read_excel, open_excel, Session,
     from_lists, from_string, from_frame, from_series,
     zip_array_values, zip_array_items, nan_to_num
 )
@@ -3914,6 +3914,39 @@ def test_hdf_roundtrip(tmp_path, meta):
     num_expected = int(NUMPY_WARNS_ON_OLD_PICKLED_DTYPES)
     with must_warn(FutureWarning, msg=msg, num_expected=num_expected):
         _ = read_hdf(fpath, '__groups__/a01')
+
+
+@needs_pytables
+def test_read_hdf_python2_file(tmp_path):
+    # files written using Python 2 versions of pandas store their attributes as bytes (and have
+    # no encoding nor errors attributes)
+    import tables
+
+    fpath = tmp_path / 'py2.h5'
+    arr = ndtest((2, 3))
+    arr.to_hdf(fpath, 'arr')
+    larray_attrs = {'type', 'writer', 'dtype_kind', 'wildcard', 'metadata'}
+    with tables.open_file(fpath, mode='a') as f:
+        for node in f.walk_nodes('/'):
+            attrs = node._v_attrs
+            for name in attrs._v_attrnamesuser:
+                if name in {'encoding', 'errors'}:
+                    del attrs[name]
+                elif isinstance(attrs[name], str) and name not in larray_attrs:
+                    attrs[name] = np.bytes_(attrs[name].encode('utf-8'))
+
+    if int(pd.__version__.split('.')[0]) < 3:
+        assert_larray_equal(read_hdf(fpath, 'arr'), arr)
+        assert_larray_equal(Session(fpath)['arr'], arr)
+    else:
+        msg = (f"{fpath} was written by an old version of pandas (using Python 2), which pandas 3 "
+               f"or later cannot read. Please convert it to the current format by loading it and "
+               f"saving it again using pandas < 3, e.g. with: "
+               f"larray.Session(old_path).save(new_path)")
+        with must_raise(ValueError, msg):
+            read_hdf(fpath, 'arr')
+        with must_raise(ValueError, msg):
+            Session(fpath)
 
 
 def test_from_string():
