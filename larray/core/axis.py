@@ -1554,7 +1554,7 @@ class Axis(ABCAxis):
         data = np.char.encode(self.labels, 'utf-8') if dtype_kind == 'U' else self.labels
         s = pd.Series(data=data, name=self.name)
         with LHDFStore(filepath) as store:
-            store.put(key, s)
+            store.put(key, s, track_times=False)
             store.get_storer(key).attrs.type = 'Axis'
             store.get_storer(key).attrs.dtype_kind = dtype_kind
             store.get_storer(key).attrs.wildcard = self.iswildcard

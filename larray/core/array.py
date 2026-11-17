@@ -6874,7 +6874,7 @@ class Array(ABCArray):
         with LHDFStore(filepath) as store:
             df = self.to_frame()
 
-            store.put(key, df)
+            store.put(key, df, track_times=False)
             attrs = store.get_storer(key).attrs
             attrs.type = 'Array'
             attrs.writer = 'LArray'

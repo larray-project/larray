@@ -210,7 +210,7 @@ class PandasHDFHandler(FileHandler):
             value.to_hdf(self.handle, hdf_key, hdf_axis_key, *args, **kwargs)
         elif isinstance(value, _supported_scalars_types):
             s = pd.Series(data=value)
-            self.handle.put(hdf_key, s)
+            self.handle.put(hdf_key, s, track_times=False)
             self.handle.get_storer(hdf_key).attrs.type = type(value).__name__
         else:
             raise TypeError()
