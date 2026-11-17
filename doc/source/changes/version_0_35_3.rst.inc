@@ -43,7 +43,9 @@ Fixes
 Dependencies
 ^^^^^^^^^^^^
 
-* the larrayenv metapackage now allows pandas 3.0 and numpy 2.4 and 2.5.
+* added support for pandas 3.1.
+
+* the larrayenv metapackage now allows pandas 3.0 and 3.1, and numpy 2.4 and 2.5.
 
 * larray now requires numpy >= 1.25 and pandas >= 2.0.3. Earlier versions did
   not work anyway.
