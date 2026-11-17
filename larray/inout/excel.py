@@ -246,7 +246,7 @@ class PandasExcelHandler(FileHandler):
 
     def _read_item(self, key, type, *args, **kwargs) -> Array:
         if type == 'Array':
-            df = self.handle.parse(key, *args, **kwargs)
+            df = pd.read_excel(self.handle, key, *args, **kwargs)
             return df_asarray(df, raw=True)
         else:
             raise TypeError()
