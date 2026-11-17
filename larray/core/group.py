@@ -1474,7 +1474,7 @@ class Group:
             data = np.char.encode(data, 'utf-8')
         s = pd.Series(data=data, name=self.name)
         with LHDFStore(filepath) as store:
-            store.put(key, s)
+            store.put(key, s, track_times=False)
             attrs = store.get_storer(key).attrs
             attrs.type = 'Group'
             attrs.dtype_kind = dtype_kind
