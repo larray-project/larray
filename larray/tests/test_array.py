@@ -4752,7 +4752,7 @@ def test_from_frame():
         (3, 'c0', 2052, 2052, 2118),
     ], dtype=dt)
     df = pd.DataFrame(data)
-    df.set_index(['a', 'c'], inplace=True)
+    df = df.set_index(['a', 'c'])
     df.columns.name = 'time'
 
     arr = from_frame(df)
@@ -4777,7 +4777,7 @@ def test_from_frame():
         (3, 'c0', 2052, 2052, 2118),
     ], dtype=dt)
     df = pd.DataFrame(data)
-    df.set_index(['a', r'c\time'], inplace=True)
+    df = df.set_index(['a', r'c\time'])
 
     arr = from_frame(df, unfold_last_axis_name=True)
     assert arr.ndim == 3

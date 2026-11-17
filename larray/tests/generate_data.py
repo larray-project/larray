@@ -154,7 +154,7 @@ def generate_example_files(csv=True, excel=True, hdf5=True):
     # Dataframes (for testing missing axis/values)
     df_missing_axis_name = population.to_frame(fold_last_axis_name=False)
     df_missing_values = population.to_frame(fold_last_axis_name=True)
-    df_missing_values.drop([('France', 'Male'), ('Germany', 'Female')], inplace=True)
+    df_missing_values = df_missing_values.drop([('France', 'Male'), ('Germany', 'Female')])
 
     if csv:
         examples_dir = os.path.join(DATA_DIR, 'examples')
