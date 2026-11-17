@@ -398,8 +398,12 @@ def set_dataframe_index_by_position(df, index_col_indices):
     non_index_col_indices = [i for i in range(len(df.columns)) if i not in index_col_indices_set]
     # drop the index columns from the "normal" columns of the dataframe
     df = df.iloc[:, non_index_col_indices]
-    # add them back as index columns
-    df.set_index(index_col_values, inplace=True)
+    # add them back as index columns. Unlike df.set_index (without inplace, which is deprecated in
+    # pandas >= 3.1), this does not copy the data with pandas < 3
+    if len(index_col_values) > 1:
+        df.index = pd.MultiIndex.from_arrays(index_col_values)
+    else:
+        df.index = pd.Index(index_col_values[0])
     return df
 
 

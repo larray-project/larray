@@ -215,7 +215,7 @@ def read_csv(filepath_or_buffer, nb_axes=None, index_col=None, sep=',', headerse
     df = pd.read_csv(filepath_or_buffer, index_col=index_col, sep=sep, decimal=decimal, **kwargs)
     if dialect == 'liam2':
         if len(df) == 1:
-            df.set_index([[nan]], inplace=True)
+            df = df.set_index([[nan]])
         if len(axes_names) > 1:
             df.index.names = axes_names[:-1]
         df.columns.name = axes_names[-1]

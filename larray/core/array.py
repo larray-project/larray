@@ -1186,7 +1186,7 @@ class Array(ABCArray):
         df = pd.DataFrame(data, row_index, col_index)
         if dropna is not None:
             dropna = dropna if dropna is not True else 'all'
-            df.dropna(inplace=True, how=dropna)
+            df = df.dropna(how=dropna)
         return df
     df = property(to_frame)
 
@@ -1266,7 +1266,7 @@ class Array(ABCArray):
             index = pd.MultiIndex.from_product(self.axes.labels, names=self.axes.names)
         series = pd.Series(self.data.reshape(-1), index, name=name)
         if dropna:
-            series.dropna(inplace=True)
+            series = series.dropna()
         return series
     series = property(to_series)
 
