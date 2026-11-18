@@ -69,22 +69,6 @@ numpydoc_show_class_members = False
 # However, it is possible to allow errors in all notebooks using option bellow
 nbsphinx_allow_errors = True
 
-# This is processed by Jinja2 and inserted before each notebook
-nbsphinx_prolog = r"""
-{% set docname = env.doc2path(env.docname, base='doc/source/') %}
-
-.. only:: html
-
-    .. role:: raw-html(raw)
-        :format: html
-        
-    .. nbinfo::
-        Interactive online version:
-        :raw-html:`<a href="https://mybinder.org/v2/gh/larray-project/larray/{{ env.config.release }}?
-        filepath={{ docname }}"><img alt="Binder badge" src="https://mybinder.org/badge.svg" 
-        style="vertical-align:text-bottom"></a>`
-"""
-
 # ==============================================================
 
 # Add any paths that contain templates here, relative to this directory.
