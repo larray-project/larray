@@ -52,6 +52,9 @@ Fixes
 
 * fixed :py:obj:`Array.ptp()` along several (but not all) axes. It raised an error.
 
+* removed the broken links to an interactive online version (on Binder) of the tutorial
+  notebooks in the documentation (closes :issue:`1133`).
+
 * fixed looking up labels of an axis after replacing its labels in place
   (``axis.labels = new_labels``): the positions of the old labels were used if some labels had
   already been looked up. Note that replacing the labels of an axis in place is discouraged: use
