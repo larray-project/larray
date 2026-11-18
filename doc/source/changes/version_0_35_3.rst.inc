@@ -42,6 +42,9 @@ Fixes
   ``axis['a1':'a4'][-1]``). It returned wrong labels or failed in many cases (negative
   positions, slices without a start or stop, groups without an end, numpy integers, ...).
 
+* fixed writing to an Excel sheet an array of objects containing scalar (0-dimensional) numpy
+  arrays (closes :issue:`873`).
+
 * fixed :py:obj:`Array.ptp()` along several (but not all) axes. It raised an error.
 
 * fixed looking up labels of an axis after replacing its labels in place

@@ -1089,7 +1089,8 @@ _np_generic = np.generic
 
 
 def _kill_np_type(value):
-    return value.item() if isinstance(value, _np_generic) else value
+    is_0d_ndarray = isinstance(value, np.ndarray) and value.ndim == 0
+    return value.item() if isinstance(value, _np_generic) or is_0d_ndarray else value
 
 
 _kill_np_types = np.vectorize(_kill_np_type, otypes=[object])

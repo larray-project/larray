@@ -5307,6 +5307,15 @@ def test_dump():
     res = arr.dump(axes_names='except_last')
     assert res == [['a0', 'a1', 'a2'], [0, 1, 2]]
 
+    # object array containing a 0-d numpy array (issue #873)
+    arr = full('a=a0,a1', None, dtype=object)
+    arr['a0'] = np.array(5)
+    res = arr.dump()
+    assert res == [['a', 'a0', 'a1'], ['', 5, None]]
+    # array(5) == 5 so the above does not check the 0-d array was converted
+    dumped_value = res[1][1]
+    assert type(dumped_value) is int
+
 
 @needs_xlwings
 def test_open_excel(tmp_path):
