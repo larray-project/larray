@@ -2645,13 +2645,7 @@ class Array(ABCArray):
         src_data = np.asarray(self)
         axes = self.axes[list(axes)] if axes else self.axes
         axes_indices = tuple(self.axes.index(a) for a in axes) if axes != self.axes else None
-        if op.__name__ == 'ptp':
-            if axes_indices is not None and len(axes) > 1:
-                raise ValueError('ptp can only be applied along a single axis or all axes, not multiple arbitrary axes')
-            elif axes_indices is not None:
-                axes_indices = axes_indices[0]
-        else:
-            kwargs['keepdims'] = bool(keepaxes)
+        kwargs['keepdims'] = bool(keepaxes)
         if out is not None:
             assert isinstance(out, Array)
             kwargs['out'] = out.data

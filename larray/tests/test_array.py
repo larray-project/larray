@@ -1997,6 +1997,12 @@ def test_mean_full_axes(array):
     assert_nparray_nan_equal(array.mean(X.a, X.c).data, np.mean(raw, (0, 2)))
 
 
+def test_ptp_several_axes():
+    arr = ndtest((2, 3, 4))
+    res = arr.ptp('a', 'c')
+    assert res.equals(Array([15, 15, 15], 'b=b0..b2'))
+
+
 def test_mean_groups(array):
     # using int type to test that we get a float in return
     arr = array.astype(int)
