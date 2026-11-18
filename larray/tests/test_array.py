@@ -508,6 +508,14 @@ a\\b    b0  ...    b2
     assert str(arr) == "a  a0  \n    0  "
 
 
+def test_getitem_unsupported_key_type():
+    arr = ndtest((2, 3))
+    msg = ("None is not a valid key: a key must be a label, a group, a slice, or a sequence or array "
+           "of labels, not a value of type 'NoneType'")
+    with must_raise(TypeError, msg=msg):
+        arr[None]
+
+
 def test_getitem(array):
     raw = array.data
     a, b, c, d = array.axes

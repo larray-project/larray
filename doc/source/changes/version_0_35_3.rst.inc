@@ -52,6 +52,9 @@ Fixes
 
 * fixed :py:obj:`Array.ptp()` along several (but not all) axes. It raised an error.
 
+* indexing an array with a key of an unsupported type (e.g. ``arr[None]``) now raises a
+  TypeError instead of an AssertionError (closes :issue:`1095`).
+
 * removed the broken links to an interactive online version (on Binder) of the tutorial
   notebooks in the documentation (closes :issue:`1133`).
 
