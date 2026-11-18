@@ -38,6 +38,10 @@ Fixes
   array key with more than one dimension (closes :issue:`1203`).
   This was a regression in larray 0.35.1.
 
+* fixed taking a subset by position of a group defined by a slice (e.g.
+  ``axis['a1':'a4'][-1]``). It returned wrong labels or failed in many cases (negative
+  positions, slices without a start or stop, groups without an end, numpy integers, ...).
+
 * fixed :py:obj:`Array.ptp()` along several (but not all) axes. It raised an error.
 
 * fixed looking up labels of an axis after replacing its labels in place

@@ -1003,28 +1003,31 @@ class Group:
         if isinstance(orig_key, (tuple, list)):
             return cls(orig_key[key], None, self.axis)
         elif isinstance(orig_key, slice):
-            orig_start, orig_stop, orig_step = orig_key.start, orig_key.stop, orig_key.step
+            orig_start, orig_step = orig_key.start, orig_key.step
             if orig_step is None:
                 orig_step = 1
 
             orig_start_pos = self.translate(orig_start) if orig_start is not None else 0
             if isinstance(key, slice):
-                key_start, key_stop, key_step = key.start, key.stop, key.step
-                if key_step is None:
-                    key_step = 1
-
-                orig_stop_pos = (self.translate(orig_stop) + 1
-                                 if orig_stop is not None
-                                 else len(self))
+                key_start, key_stop, key_step = key.indices(len(self))
                 new_start = orig_start_pos + key_start * orig_step
-                new_stop = min(orig_start_pos + key_stop * orig_step, orig_stop_pos)
+                new_stop = orig_start_pos + key_stop * orig_step
+                # a negative stop would count from the end of the axis
+                if new_stop < 0:
+                    new_stop = None
                 new_step = orig_step * key_step
                 if new_step == 1:
                     new_step = None
                 return IGroup(slice(new_start, new_stop, new_step), None, self.axis)
-            elif isinstance(key, int):
+            elif isinstance(key, (int, np.integer)):
+                # negative positions count from the end of the group
+                if key < 0:
+                    key += len(self)
                 return IGroup(orig_start_pos + key * orig_step, None, self.axis)
             elif isinstance(key, (tuple, list)):
+                # negative positions count from the end of the group
+                length = len(self)
+                key = [k + length if k < 0 else k for k in key]
                 return IGroup([orig_start_pos + k * orig_step for k in key], None, self.axis)
         elif isinstance(orig_key, ABCArray):
             # XXX: why .i ?
