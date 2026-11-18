@@ -21,7 +21,7 @@ from larray import (
     asarray, union, clip, exp, where, X, mean, inf, nan, isnan, round,
     read_hdf, read_csv, read_eurostat, read_excel, open_excel, Session,
     from_lists, from_string, from_frame, from_series,
-    zip_array_values, zip_array_items, nan_to_num
+    zip_array_values, zip_array_items, nan_to_num, set_options
 )
 from larray.core.array import UNSAFE_CAST_WARNING_TEMPLATE
 from larray.core.axis import (
@@ -489,6 +489,21 @@ c\\d  d1  d2  d3
     assert str(array['d1', 'b0', 'c0']) == """\
 a    0      1      2      3  ...      14      15      16      17      18
    0.0  144.0  288.0  432.0  ...  2016.0  2160.0  2304.0  2448.0  2592.0"""
+    # too many columns for the display width, with wide columns (issue #1010)
+    arr = ndtest((2, 3)) * 1000
+    with set_options(display_width=20):
+        res = str(arr)
+    assert res == """\
+a\\b    b0  ...    b2
+ a0     0  ...  2000
+ a1  3000  ...  5000"""
+    # not even one column on each side fits the display width
+    with set_options(display_width=10):
+        res = str(arr)
+    assert res == """\
+a\\b    b0  ...    b2
+ a0     0  ...  2000
+ a1  3000  ...  5000"""
     arr = Array([0, ''], Axis(['a0', ''], 'a'))
     assert str(arr) == "a  a0  \n    0  "
 
