@@ -6,7 +6,8 @@ class AttributeDict(dict):
         try:
             return self[key]
         except KeyError:
-            raise AttributeError(key)
+            msg = f"'{type(self).__name__}' object has no attribute {key!r}"
+            raise AttributeError(msg)
 
     def __setattr__(self, key, value):
         self[key] = value
