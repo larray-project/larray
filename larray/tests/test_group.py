@@ -155,6 +155,30 @@ def test_getitem_lgroup():
     assert group[2] == 'a0'
 
 
+def test_getitem_slice_lgroup():
+    axis = Axis("a=a0..a5")
+    group = axis['a1':'a4']
+
+    # negative position
+    assert group[-1] == 'a4'
+    # numpy integer position
+    assert group[np.int64(1)] == 'a2'
+    # list of positions, including a negative one
+    assert list(group[[0, -1]]) == ['a1', 'a4']
+    # slices with missing bounds
+    assert list(group[:2]) == ['a1', 'a2']
+    assert list(group[2:]) == ['a3', 'a4']
+    assert list(group[::-1]) == ['a4', 'a3', 'a2', 'a1']
+
+    # group without an upper bound
+    group = axis['a2':]
+    assert list(group[1:3]) == ['a3', 'a4']
+
+    # decreasing slice up to the first label of the axis
+    group = axis[:'a2']
+    assert list(group[::-1]) == ['a2', 'a1', 'a0']
+
+
 def test_sorted_lgroup():
     assert sorted(LGroup(['c', 'd', 'a', 'b'])) == [LGroup('a'), LGroup('b'), LGroup('c'), LGroup('d')]
 
