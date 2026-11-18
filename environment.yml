@@ -2,8 +2,8 @@ name: test
 channels:
   - defaults
 dependencies:
-  - numpy >=1.13
-  - pandas >=0.20
+  - numpy >=1.25
+  - pandas >=2.0.3
   - pytables
   - matplotlib
   - openpyxl
