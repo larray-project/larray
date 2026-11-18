@@ -3928,6 +3928,12 @@ def test_hdf_roundtrip(tmp_path, meta):
 
 
 @needs_pytables
+def test_read_hdf_missing_key():
+    with must_raise(KeyError, match="No item with name 'not_there' has been found in file"):
+        read_hdf(inputpath('test.h5'), 'not_there')
+
+
+@needs_pytables
 def test_read_hdf_python2_file(tmp_path):
     # files written using Python 2 versions of pandas store their attributes as bytes (and have
     # no encoding nor errors attributes)

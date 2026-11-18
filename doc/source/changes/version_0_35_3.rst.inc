@@ -6,6 +6,8 @@ Miscellaneous improvements
 
 * improved the error message for a missing metadata attribute (e.g. ``arr.meta.title``).
 
+* the error raised when reading a missing item from an HDF file now quotes the item name.
+
 * loading an HDF file written using Python 2 with pandas 3 or later (which cannot read such files)
   now raises a clear error message explaining how to convert the file, instead of an obscure
   ``TypeError``.
