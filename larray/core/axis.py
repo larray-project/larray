@@ -1143,7 +1143,9 @@ class Axis(ABCAxis):
         else:
             # the first mapping[key] above will cover most cases.
             # This code path is only used if the key was given in "non normalized form"
-            assert np.isscalar(key), f"{key} ({type(key)}) is not scalar"
+            if not np.isscalar(key):
+                raise TypeError(f"{key!r} is not a valid key: a key must be a label, a group, a slice, "
+                                f"or a sequence or array of labels, not a value of type {type(key).__name__!r}")
             # key is scalar (integer, float, string, ...)
             if self._is_key_type_compatible(key):
                 return mapping[key]
