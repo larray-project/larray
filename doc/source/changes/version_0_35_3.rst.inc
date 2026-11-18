@@ -45,6 +45,11 @@ Fixes
 * fixed writing to an Excel sheet an array of objects containing scalar (0-dimensional) numpy
   arrays (closes :issue:`873`).
 
+* fixed displaying arrays with too many columns to fit the display width: some columns which
+  could have been shown were hidden, and no data at all was shown when even a single column on
+  each side did not fit. In that case, the first and last columns are now shown anyway
+  (closes :issue:`1010`).
+
 * fixed :py:obj:`Array.ptp()` along several (but not all) axes. It raised an error.
 
 * fixed looking up labels of an axis after replacing its labels in place

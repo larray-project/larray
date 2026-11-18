@@ -107,6 +107,9 @@ def table2str(table, missing, summarize=True, maxwidth=200, numedges='auto', sep
     ----------
     table : list of list
         input to convert.
+    keepcols : int, optional
+        number of leading columns (e.g. the labels of all axes but the last) which are always
+        displayed, even when some columns need to be hidden to fit in maxwidth. Defaults to 0.
     """
     if not table:
         return ''
@@ -137,14 +140,16 @@ def table2str(table, missing, summarize=True, maxwidth=200, numedges='auto', sep
                     if maxedges:
                         maxi = 0
                         for i in range(1, maxedges + 1):
-                            w += minwidths[i] + minwidths[-i]
+                            # i-th column after the kept columns and i-th column from the end
+                            w += minwidths[keepcols + i - 1] + minwidths[-i]
                             # + 1 for the "continuation" column
                             ncol = keepcols + i * 2 + 1
                             sepw = (ncol - 1) * len(sep)
-                            maxi = i
                             if w + sepw > maxwidth:
                                 break
-                        numedges = maxi - 1
+                            maxi = i
+                        # show at least one column on each side, even if it exceeds maxwidth
+                        numedges = max(maxi, 1)
                     else:
                         numedges = 0
                 head = keepcols + numedges
