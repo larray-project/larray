@@ -138,6 +138,11 @@ def test_metadata_hdf(meta, tmp_path):
         assert meta2 == meta
 
 
+def test_meta_missing_attribute():
+    with must_raise(AttributeError, msg="'Metadata' object has no attribute 'not_there'"):
+        ndtest(3).meta.not_there  # noqa: B018
+
+
 def test_meta_arg_array_creation(array):
     meta_list = [('title', 'test array'), ('description', 'Array used for testing'),
                  ('author', 'John Cleese')]
