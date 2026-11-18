@@ -93,7 +93,7 @@ def read_hdf(filepath_or_buffer, key, fill_value=nan, na=nan, sort_rows=False, s
             pd_obj = store.get(key)
         except KeyError:
             filepath = filepath_or_buffer if isinstance(filepath_or_buffer, HDFStore) else store.filename
-            raise KeyError(f'No item with name {key} has been found in file {filepath}')
+            raise KeyError(f'No item with name {key!r} has been found in file {filepath}')
         except TypeError:
             _raise_if_python2_file(store, key)
             raise
