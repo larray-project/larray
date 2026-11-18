@@ -1311,7 +1311,7 @@ def test_points_indexer_getitem():
     raw = arr.data
 
     # scalar result
-    assert arr.points['a0', 'b1', 'c2'], raw[0, 1, 2]
+    assert arr.points['a0', 'b1', 'c2'] == raw[0, 1, 2]
 
     # array result
     keys = [
@@ -1384,7 +1384,7 @@ def test_ipoints_indexer_getitem():
     raw = arr.data
 
     # scalar result
-    assert arr.ipoints[0, 1, 2], raw[0, 1, 2]
+    assert arr.ipoints[0, 1, 2] == raw[0, 1, 2]
 
     # array result
     keys = [
@@ -2153,7 +2153,7 @@ def test_group_agg_guess_axis(array):
     res = array.sum(('c0 >> first', 'c0,c1 >> all'))
     assert res.shape == (19, 12, 2, 6)
     assert 'c' in res.axes
-    assert list(res.axes.c.labels), ['first', 'all']
+    assert list(res.axes.c.labels) == ['first', 'all']
     assert_nparray_equal(res['first'].data, raw[:, :, 0, :])
     assert_nparray_equal(res['all'].data, raw.sum(2))
 
