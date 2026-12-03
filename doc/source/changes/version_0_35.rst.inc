@@ -34,6 +34,10 @@ Backward incompatible changes
   significant performance cost in some cases, even when the feature is not
   used.
 
+* creating an axis with both a name in the labels string and a name argument (e.g.
+  ``Axis('age=0..10', name='age')``) now raises an error. The name argument used to be silently
+  ignored.
+
 
 Future breaking changes
 ^^^^^^^^^^^^^^^^^^^^^^^
