@@ -16,6 +16,13 @@ Miscellaneous improvements
 Fixes
 ^^^^^
 
+* setting a subset of an integer array to NaN, an infinite value or a float outside the range of
+  its dtype (e.g. ``arr[arr == 0] = nan``, ``arr['a0'] = 1e300`` or a negative value in an
+  unsigned integer array) raises an error again, instead of silently storing a meaningless
+  (usually huge negative) number. This was a regression in larray 0.35.1. Setting a subset of an
+  integer array to **an array** containing such values now also raises an error. This variant
+  already silently stored meaningless numbers (and produced a misleading division by 0 warning).
+
 * fixed aggregate methods (e.g. ``arr.sum()`` or ``arr.min('a')``) keeping the aggregated array
   in memory until Python's garbage collector ran, which could use huge amounts of memory when
   aggregating large arrays repeatedly.

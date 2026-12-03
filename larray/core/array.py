@@ -735,6 +735,35 @@ convert the value explicitly using value.astype(<target_array_type>).
 This warning will become an error in a future version of larray."""
 
 
+def _check_float_fits_int_dtype(value, dtype):
+    r"""
+    Raise an error if casting value (float or complex numbers) to dtype (integer) would produce
+    meaningless numbers.
+    """
+    if not np.all(np.isfinite(value)):
+        if np.any(np.isnan(value)):
+            exc_type, non_finite = ValueError, 'NaN'
+        else:
+            exc_type, non_finite = OverflowError, 'an infinite value'
+        raise exc_type(f"cannot store {non_finite} in an array with {dtype} dtype. Convert the "
+                       f"destination array to a float dtype first, for example using "
+                       f"arr = arr.astype(float)")
+    raw_value = np.asarray(value)
+    if raw_value.dtype.kind == 'f':
+        int_info = np.iinfo(dtype)
+        # casting truncates towards 0. The bounds are powers of 2 (or 0), so they are exact as
+        # floats.
+        too_small = np.trunc(raw_value) < float(int_info.min)
+        too_large = raw_value >= float(int_info.max + 1)
+        out_of_range = too_small | too_large
+        if np.any(out_of_range):
+            bad_value = raw_value[out_of_range].flat[0] if raw_value.ndim else raw_value
+            raise OverflowError(f"cannot store {bad_value} in an array with {dtype} dtype: it is "
+                                f"outside the range of that dtype ({int_info.min} to "
+                                f"{int_info.max}). Convert the destination array to a float "
+                                f"dtype first, for example using arr = arr.astype(float)")
+
+
 class Array(ABCArray):
     r"""
     An Array object represents a multidimensional, homogeneous array of fixed-size items with labeled axes.
@@ -2104,6 +2133,11 @@ class Array(ABCArray):
             value_type = type(value)
         if value_type != expected_dtype:
             if not np.can_cast(value_type, expected_dtype, 'safe'):
+                # casting NaN, infinite or out of range values to an integer dtype produces
+                # meaningless numbers
+                if (np.issubdtype(expected_dtype, np.integer)
+                        and np.issubdtype(value_type, np.inexact)):
+                    _check_float_fits_int_dtype(value, expected_dtype)
                 value_type_str = value_type.__name__ \
                     if isinstance(value_type, type) else str(value_type)
                 msg = UNSAFE_CAST_WARNING_TEMPLATE.format(
