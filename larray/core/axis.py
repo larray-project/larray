@@ -195,11 +195,16 @@ class Axis(ABCAxis):
             name = name.name
         if isinstance(labels, str):
             if '=' in labels:
+                labels_name, labels = [o.strip() for o in labels.split('=')]
                 if name is not None:
-                    raise ValueError("Axis(labels, name=None) cannot have "
-                                     "both a string labels with an '=' sign "
-                                     "and a value for the name argument")
-                name, labels = [o.strip() for o in labels.split('=')]
+                    if name != labels_name:
+                        raise ValueError(f"the axis name is given twice and differently: "
+                                         f"{labels_name!r} in the labels string and {name!r} "
+                                         f"as the name argument")
+                    warnings.warn(f"the axis name ({name!r}) is given twice: in the labels "
+                                  f"string and as the name argument. Please remove the name "
+                                  f"argument.", FutureWarning, stacklevel=2)
+                name = labels_name
             elif '..' not in labels and ',' not in labels:
                 warnings.warn("Arguments 'name' and 'labels' of Axis constructor have been inverted in "
                               "version 0.22 of larray. Please check you are passing labels first and name "

@@ -23,6 +23,10 @@ Fixes
   integer array to **an array** containing such values now also raises an error. This variant
   already silently stored meaningless numbers (and produced a misleading division by 0 warning).
 
+* creating an axis with the same name both in the labels string and as the name argument (e.g.
+  ``Axis('age=0..10', name='age')``) emits a warning instead of raising an error. It still raises
+  an error when the two names differ. The error was introduced in larray 0.35.0.
+
 * fixed aggregate methods (e.g. ``arr.sum()`` or ``arr.min('a')``) keeping the aggregated array
   in memory until Python's garbage collector ran, which could use huge amounts of memory when
   aggregating large arrays repeatedly.
