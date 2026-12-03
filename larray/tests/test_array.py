@@ -1,3 +1,4 @@
+import gc
 import os
 import sys
 from io import StringIO
@@ -2765,6 +2766,21 @@ def test_agg_kwargs(array):
     out = zeros_like(res)
     array.std(X.c, out=out)
     assert_larray_equal(res, out)
+
+
+def test_agg_no_reference_cycle():
+    # a reference cycle would keep the aggregated array alive until the garbage collector runs
+    arr = ndtest((2, 3))
+    gc.collect()
+    gc.set_debug(gc.DEBUG_SAVEALL)
+    try:
+        arr.min('b')
+        gc.collect()
+        garbage = list(gc.garbage)
+    finally:
+        gc.set_debug(0)
+        gc.garbage.clear()
+    assert garbage == []
 
 
 def test_agg_by(array):
