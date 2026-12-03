@@ -1,6 +1,17 @@
 ﻿.. py:currentmodule:: larray
 
 
+Syntax changes
+^^^^^^^^^^^^^^
+
+* setting a single cell of an array to an array whose axes all have length 1 (e.g.
+  ``arr['a0', 'b1'] = value`` where ``value`` has only an axis ``a`` with the single label
+  ``'a0'``) now emits a FutureWarning. Numpy deprecated it (and will make it an error) but its
+  warning was hidden because it came from inside larray. Use a scalar value instead, for example
+  by also selecting a single cell of the value (``value['a0']``). Values with longer axes always
+  raised an error.
+
+
 Miscellaneous improvements
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
