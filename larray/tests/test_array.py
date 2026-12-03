@@ -2736,7 +2736,11 @@ def test_filter_on_group_agg(array):
     # using a named LGroup
     g1 = b[b_group1] >> 'g1'
     agg_arr = array.sum(a, c).sum(b=(g1, b_group2, b_group3, all_b))
-    with must_raise(ValueError, msg=_group_as_aggregated_label_msg(g1)):
+    msg = ("Using a Group object which was used to create an aggregate to target its aggregated "
+           "label is not supported anymore. Please use the aggregated label directly instead. "
+           "In this case, you should use 'g1' instead of using "
+           "b['b0', 'b1', 'b2', 'b4', 'b5', 'b7', 'b8'] >> 'g1'.")
+    with must_raise(ValueError, msg=msg):
         agg_arr.filter(b=g1)
 
     # Note that agg_arr.filter(b=(g1,)) does NOT work. It might be a
