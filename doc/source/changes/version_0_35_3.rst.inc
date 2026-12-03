@@ -65,6 +65,10 @@ Fixes
   each side did not fit. In that case, the first and last columns are now shown anyway
   (closes :issue:`1010`).
 
+* fixed :py:obj:`Group.equals()` (and thus :py:obj:`Session.equals()`) raising an error instead
+  of returning False when comparing groups of different lengths, one of which has an array key
+  (e.g. a group loaded from a file).
+
 * fixed :py:obj:`Array.ptp()` along several (but not all) axes. It raised an error.
 
 * indexing an array with a key of an unsupported type (e.g. ``arr[None]``) now raises a
@@ -81,6 +85,9 @@ Fixes
   (``axis.labels = new_labels``): the positions of the old labels were used if some labels had
   already been looked up. Note that replacing the labels of an axis in place is discouraged: use
   ``arr.set_labels()`` instead.
+
+* fixed :py:obj:`Group.equals()` raising an error when comparing a group of a single label with
+  one using a numpy scalar instead (e.g. ``year[2021].equals(year[np.int64(2021)])``).
 
 
 Dependencies

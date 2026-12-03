@@ -1151,8 +1151,8 @@ class Group:
         other_axis_name = other.axis.name if isinstance(other.axis, ABCAxis) else other.axis
         if self_axis_name != other_axis_name:
             return False
-        res = self == other
-        return res if isinstance(res, bool) else all(res)
+        # the groups can have different lengths
+        return np.array_equal(self.eval(), other.eval())
 
     def set(self) -> 'LSet':
         r"""Create LSet from this group.

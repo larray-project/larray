@@ -15,6 +15,12 @@ def test_equals():
     a = Axis('a=a0..a3')
     # keys are single value
     assert a['a0'].equals(a['a0'])
+    assert not a['a0'].equals(a['a1'])
+    year = Axis('year=2020..2022')
+    assert year[2021].equals(year[np.int64(2021)])
+    # a single label differs from a group of one label (which keeps the axis when used as a key)
+    assert not a['a0'].equals(a[['a0']])
+    assert not a['a0'].equals(a['a0:a0'])
     # keys are arrays
     assert a[np.array(['a0', 'a2'])].equals(a[np.array(['a0', 'a2'])])
     # axis names
@@ -31,6 +37,9 @@ def test_equals():
     assert not a02.equals(a13)
     a02_other_axis_name = a.rename('other_name')['a0,a1,a2'] >> 'group'
     assert not a02.equals(a02_other_axis_name)
+    # different lengths, with an array key (e.g. a group loaded from a file)
+    a01_array_key = a[np.array(['a0', 'a1'])] >> 'group'
+    assert not a01_array_key.equals(a02)
 
 
 # ################## #
