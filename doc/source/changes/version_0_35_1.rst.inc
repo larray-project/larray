@@ -74,3 +74,13 @@ Fixes
 * fixed taking the subset of an Axis with mixed type labels (or of an Array
   using such an axis) when specifying the labels as a numpy array
   (closes :issue:`1194`).
+
+* fixed :py:obj:`from_frame()` and most functions reading files (e.g.
+  :py:obj:`read_csv()`, :py:obj:`read_excel()` or loading a Session from an
+  Excel file) converting all labels of an axis to strings when they mixed
+  text and numbers (e.g. Excel cells containing numbers next to cells
+  containing text). Those labels are now kept as they are, so code targeting
+  such a label using a string (``arr['84']``) must now use a number
+  (``arr[84]``). As a side effect, text labels read from files now have the
+  object dtype instead of a string dtype. Loading arrays from HDF files is not
+  affected (see :issue:`1195`). Closes :issue:`1193`.
