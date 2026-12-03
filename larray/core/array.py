@@ -2157,10 +2157,13 @@ class Array(ABCArray):
                                      copy=False)
         if value_is_array:
             # None target_axes can happen when setting a single "cell"/value with an Array (of size 1)
+            single_cell_value_axes = None
             if target_axes is not None:
                 value = value.broadcast_with(target_axes, check_compatible=True)
             else:
                 target_axes = []
+                if value.ndim:
+                    single_cell_value_axes = value.axes
 
             # Even though we could theoretically allow more axes than self in value
             # (in key, it already does the right thing) by expanding the data to
@@ -2181,6 +2184,14 @@ class Array(ABCArray):
                 raise ValueError(f"Value {extra_axes!s} {text} not present in target subset {axes!s}. A value can only "
                                  f"have the same axes or fewer axes than the subset being targeted")
             value = value.data
+            if single_cell_value_axes is not None:
+                # numpy deprecated (and will refuse) storing an array with dimensions in a single cell
+                warnings.warn(f"Setting a single cell of an array to an array with length 1 axes "
+                              f"({single_cell_value_axes!s}) is deprecated and will raise an error in "
+                              f"a future version of larray. Please use a scalar value instead, for "
+                              f"example by also selecting a single cell of the value (e.g. "
+                              f"value[label] or value.i[0]).", FutureWarning, stacklevel=2)
+                value = value.reshape(())
 
         self.data[raw_broadcasted_key] = value
 

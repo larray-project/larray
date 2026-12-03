@@ -1799,6 +1799,18 @@ def test_setitem_out_of_range_float_into_int():
     assert int_arr['a0'] == -2 ** 63
 
 
+def test_setitem_single_cell_with_array():
+    arr = zeros('a=a0;b=b0,b1')
+    value = Array([1.5], 'a=a0')
+    msg = ("Setting a single cell of an array to an array with length 1 axes ({a}) is deprecated and "
+           "will raise an error in a future version of larray. Please use a scalar value instead, "
+           "for example by also selecting a single cell of the value (e.g. value[label] or "
+           "value.i[0]).")
+    with must_warn(FutureWarning, msg):
+        arr['a0', 'b1'] = value
+    assert arr.equals(Array([[0.0, 1.5]], 'a=a0;b=b0,b1'))
+
+
 def test_setitem_bool_array_key(array):
     # XXX: this test is awfully slow (more than 1s)
     a, b, c, d = array.axes
