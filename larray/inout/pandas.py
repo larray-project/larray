@@ -59,6 +59,13 @@ def simple_index_to_labels(idx: pd.Index, sort=True, keep_object=True) -> np.nda
             labels = idx.to_numpy()
         else:
             labels = np.asarray(idx.to_list())
+    # object labels containing only numbers (or booleans) get a numeric dtype, but string or mixed
+    # labels keep the object dtype. Labels starting with a string are either all strings or mixed,
+    # so we can skip inferring their type (which is costly for large indexes).
+    if labels.dtype.kind == 'O' and len(labels) and not isinstance(labels[0], str):
+        inferred_type = pd.api.types.infer_dtype(labels, skipna=False)
+        if inferred_type in ('integer', 'floating', 'boolean'):
+            labels = np.asarray(labels.tolist())
     # this is a bug introduced on purpose to keep backward compatibility
     # (see issue #1187)
     if isinstance(idx, pd.DatetimeIndex):
@@ -71,7 +78,8 @@ def index_to_labels(idx, sort=True, keep_object=True): # -> list[np.ndarray]:
     Return unique labels for each dimension as a list of numpy arrays
 
     keep_object means that object dtype indexes will be returned as object
-    dtype arrays, even if they contain only strings or numbers (see #1193).
+    dtype arrays, even if they contain only strings (see #1193). Object
+    indexes containing only numbers are returned with a numeric dtype.
     """
     if isinstance(idx, pd.MultiIndex):
         if sort:

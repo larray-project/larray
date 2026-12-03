@@ -40,6 +40,11 @@ Fixes
 * loading an Excel range (or using :py:obj:`from_lists()`) with numbers and an entirely empty
   column now returns an array of floats (with NaN for empty cells) instead of an array of objects.
 
+* fixed :py:obj:`from_frame()` and functions reading files (e.g. :py:obj:`read_excel()`)
+  returning axes with the object dtype for numeric labels in some cases (e.g. when reading an Excel
+  range with empty cells), instead of a numeric dtype. Among other things, this made writing them
+  to HDF files emit a PerformanceWarning. This was a regression in larray 0.35.1.
+
 * creating an axis with the same name both in the labels string and as the name argument (e.g.
   ``Axis('age=0..10', name='age')``) emits a warning instead of raising an error. It still raises
   an error when the two names differ. The error was introduced in larray 0.35.0.

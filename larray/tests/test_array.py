@@ -5154,6 +5154,15 @@ def test_from_frame():
     expected = Array([[[0], [1]]], expected_axes)
     assert_larray_equal(res, expected)
 
+    # an object index containing only numbers gives numeric labels (e.g. data read from an Excel
+    # range with empty cells), but an object index containing only strings keeps the object dtype
+    df = pd.DataFrame({'value': [0, 1]}, index=pd.Index([2020, 2021], dtype=object, name='year'))
+    year_labels_dtype = from_frame(df).year.labels.dtype
+    assert year_labels_dtype.kind == 'i'
+    df = pd.DataFrame({'value': [0, 1]}, index=pd.Index(['a0', 'a1'], dtype=object, name='a'))
+    a_labels_dtype = from_frame(df).a.labels.dtype
+    assert a_labels_dtype.kind == 'O'
+
 
 def test_asarray():
     series = pd.Series([0, 1, 2], ['a0', 'a1', 'a2'], name='a')
