@@ -51,7 +51,8 @@ if xw is not None:
         @classmethod
         def read_value(cls, value, options):
             df = PandasDataFrameConverter.read_value(value, options)
-            return df_asarray(df)
+            # empty cells are None
+            return df_asarray(df, none_columns_as_nan=True)
 
         @classmethod
         def write_value(cls, value, options):

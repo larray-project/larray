@@ -407,6 +407,26 @@ def set_dataframe_index_by_position(df, index_col_indices):
     return df
 
 
+def none_columns_to_nan(df):
+    r"""
+    Convert the (value) columns of df containing only None (or NaN) to float (NaN), when all its
+    other columns are numeric, so that they do not give the object dtype to the whole array.
+    """
+    kinds = [dtype.kind for dtype in df.dtypes]
+    # columns are selected by position because their labels can be duplicated (e.g. several
+    # empty header cells)
+    object_columns = [i for i, kind in enumerate(kinds) if kind == 'O']
+    # None values are kept when the array keeps a non-numeric dtype anyway (e.g. text)
+    other_columns_are_numeric = all(kind in 'biufc' for kind in kinds if kind != 'O')
+    if (object_columns and other_columns_are_numeric
+            and all(df.iloc[:, i].isna().all() for i in object_columns)):
+        df = df.copy()
+        for i in object_columns:
+            # df.iloc[:, i] = ... would keep the object dtype (it sets values in place)
+            df.isetitem(i, df.iloc[:, i].astype(float))
+    return df
+
+
 def df_asarray(df,
                sort_rows=False,
                sort_columns=False,
@@ -414,6 +434,7 @@ def df_asarray(df,
                parse_header=True,
                wide=True,
                cartesian_prod=True,
+               none_columns_as_nan=False,
                **kwargs) -> Array:
     r"""
     Prepare Pandas DataFrame and then convert it into Array.
@@ -455,6 +476,10 @@ def df_asarray(df,
         This is an expensive operation but is absolutely required if you cannot guarantee your dataframe is already
         well-formed. If True, arguments `sort_rows` and `sort_columns` must be set to False.
         Defaults to True.
+    none_columns_as_nan : bool, optional
+        Whether to convert (value) columns containing only None, such as empty columns of Excel
+        ranges, to NaN when all other (value) columns are numeric. Otherwise, those columns give the
+        object dtype to the whole array. Defaults to False.
 
     Returns
     -------
@@ -481,12 +506,17 @@ def df_asarray(df,
             df = set_dataframe_index_by_position(df, list(range(pos_last + 1)))
         else:
             df = set_dataframe_index_by_position(df, list(range(len(df.columns) - 1)))
+            if none_columns_as_nan:
+                df = none_columns_to_nan(df)
             series = df.iloc[:, -1]
             series.name = df.index.name
             # copy=False because set_dataframe_index_by_position copies data
             res = from_series(series, sort_rows=sort_columns, copy=False, **kwargs)
             res.data.flags.writeable = True
             return res
+
+    if none_columns_as_nan:
+        df = none_columns_to_nan(df)
 
     # handle 1D arrays
     if len(df) == 1:

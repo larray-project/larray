@@ -4285,14 +4285,14 @@ def test_read_excel_xlwings():
     assert_larray_equal(bad1, good)
     assert_larray_equal(bad2, good)
     # with additional empty column in the middle of the array to read
-    good2 = ndtest('a=a0,a1;b=2003..2006').astype(object)
-    good2[2005] = None
+    good2 = ndtest('a=a0,a1;b=2003..2006').astype(float)
+    good2[2005] = nan
     new_b_axis = Axis(np.array([2003, 2004, None, 2006], dtype=object), 'b')
     good2 = good2.set_axes('b', new_b_axis)
     bad3 = read_excel(fpath, 'middleblankcol')
     bad4 = read_excel(fpath, '16384col')
-    assert_larray_equal(bad3, good2)
-    assert_larray_equal(bad4, good2)
+    assert_larray_nan_equal(bad3, good2)
+    assert_larray_nan_equal(bad4, good2)
 
 
 @needs_openpyxl
@@ -4445,6 +4445,39 @@ def test_from_lists():
     # backward compatibility (see issue #1187)
     # assert res.axes[1].dtype == 'datetime64[ns]'
     assert res.axes[1].dtype.kind == 'U'
+
+    # a column with only empty (None) cells, e.g. from an Excel range, is NaN (not object)
+    res = from_lists([['a\\b', 'b0', 'b1'],
+                      ['a0', 1.5, None],
+                      ['a1', 2.5, None]])
+    assert res.dtype == float
+    assert_larray_nan_equal(res, Array([[1.5, nan],
+                                        [2.5, nan]], 'a=a0,a1;b=b0,b1'))
+
+    # same with duplicated column labels (e.g. several empty header cells)
+    res = from_lists([['a\\b', 'b0', 'b0'],
+                      ['a0', 1.5, None],
+                      ['a1', 2.5, None]])
+    assert res.dtype == float
+
+    # an entirely empty range is NaN too (like with read_excel)
+    res = from_lists([['a\\b', 'b0', 'b1'],
+                      ['a0', None, None],
+                      ['a1', None, None]])
+    assert res.dtype == float
+
+    # same in narrow format
+    res = from_lists([['a', 'value'],
+                      ['a0', None],
+                      ['a1', None]], wide=False)
+    assert res.dtype == float
+
+    # empty cells stay None in an array which contains text anyway
+    res = from_lists([['a\\b', 'b0', 'b1'],
+                      ['a0', 'x', None],
+                      ['a1', 'y', None]])
+    a0_b1 = res['a0', 'b1']
+    assert a0_b1 is None
 
 
 def test_to_series():
@@ -5617,8 +5650,8 @@ def test_open_excel(tmp_path):
         bad4 = wb['16384col'].load()
     assert_larray_equal(bad1, good)
     assert_larray_equal(bad2, good)
-    assert_larray_equal(bad3, good2)
-    assert_larray_equal(bad4, good2)
+    assert_larray_nan_equal(bad3, good2)
+    assert_larray_nan_equal(bad4, good2)
 
     # 5) anonymous and wilcard axes
     # =============================
