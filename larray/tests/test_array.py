@@ -2918,6 +2918,10 @@ def test_agg_igroup():
     assert list(res.a.labels) == [':a1', 'a1:']
 
 
+NAN_WARN_MSG = ("invalid value (NaN) encountered during operation "
+                "(this is typically caused by a 0 / 0)")
+
+
 def test_ratio():
     arr = ndtest((3, 4))
     a, b = arr.axes
@@ -2940,6 +2944,11 @@ def test_ratio():
     assert_larray_equal(arr.ratio(b), expected)
     assert_larray_equal(arr.ratio('b'), expected)
     assert_larray_equal(arr.ratio(X.b), expected)
+
+    # a 0 / 0 warns at the caller's line (not inside larray)
+    zero_col = Array([[0, 1], [0, 2]], 'a=a0,a1;b=b0,b1')
+    with must_warn(RuntimeWarning, msg=NAN_WARN_MSG):
+        zero_col.ratio('a')
 
 
 def test_percent():
@@ -2964,6 +2973,11 @@ def test_percent():
     assert_larray_equal(arr.percent(b), expected)
     assert_larray_equal(arr.percent('b'), expected)
     assert_larray_equal(arr.percent(X.b), expected)
+
+    # a 0 / 0 warns at the caller's line (not inside larray)
+    zero_col = Array([[0, 1], [0, 2]], 'a=a0,a1;b=b0,b1')
+    with must_warn(RuntimeWarning, msg=NAN_WARN_MSG):
+        zero_col.percent('a')
 
 
 def test_total(array):

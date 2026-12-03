@@ -66,6 +66,10 @@ Fixes
 * indexing an array with a key of an unsupported type (e.g. ``arr[None]``) now raises a
   TypeError instead of an AssertionError (closes :issue:`1095`).
 
+* the warning about an invalid value (NaN) emitted by :py:obj:`Array.ratio()` and
+  :py:obj:`Array.percent()` (e.g. when dividing 0 by a sum of 0) now points to the line calling
+  them instead of a line inside larray.
+
 * removed the broken links to an interactive online version (on Binder) of the tutorial
   notebooks in the documentation (closes :issue:`1133`).
 
