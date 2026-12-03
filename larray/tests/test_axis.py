@@ -50,6 +50,21 @@ def test_init():
     assert axis.name == 'age'
 
 
+def test_init_name_twice():
+    # same name in the labels string and as name argument => warning
+    msg = ("the axis name ('age') is given twice: in the labels string and as the name argument. "
+           "Please remove the name argument.")
+    with must_warn(FutureWarning, msg):
+        axis = Axis('age=0..2', name='age')
+    assert axis.equals(Axis('age=0..2'))
+
+    # different names => error
+    msg = ("the axis name is given twice and differently: 'age' in the labels string and 'time' "
+           "as the name argument")
+    with must_raise(ValueError, msg):
+        Axis('age=0..2', name='time')
+
+
 def test_equals():
     assert Axis('sex=M,F').equals(Axis('sex=M,F'))
     assert Axis('sex=M,F').equals(Axis(['M', 'F'], 'sex'))
