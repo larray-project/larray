@@ -120,8 +120,9 @@ def from_lists(data, nb_axes=None, index_col=None, fill_value=nan, sort_rows=Fal
     if index_col is not None:
         df = set_dataframe_index_by_position(df, index_col)
 
+    # data from Excel ranges or Python lists represents empty cells by None
     return df_asarray(df, raw=index_col is None, parse_header=False, sort_rows=sort_rows, sort_columns=sort_columns,
-                      fill_value=fill_value, wide=wide)
+                      fill_value=fill_value, wide=wide, none_columns_as_nan=True)
 
 
 @deprecate_kwarg('nb_index', 'nb_axes', arg_converter=lambda x: x + 1)

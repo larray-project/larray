@@ -263,6 +263,19 @@ class TestRange:
             assert sliced_rng.shape == (2, 2)
             asarray(sliced_rng).equals(Array([[6, 7], [11, 12]]))
 
+    def test_load_empty_column(self):
+        with open_excel(visible=False) as wb:
+            sheet = wb[0]
+            sheet['A1'] = [['a\\b', 'b0', 'b1'],
+                           ['a0', 1.5, None],
+                           ['a1', 2.5, None]]
+            # a column with only empty cells is NaN (not object)
+            loaded = sheet['A1:C3'].load()
+            assert loaded.dtype == float
+            # same via the xlwings converter
+            converted = sheet['A1:C3'].xw_range.options(Array).value
+            assert converted.dtype == float
+
     def test_scalar_convert(self):
         with open_excel(visible=False) as wb:
             sheet = wb[0]
