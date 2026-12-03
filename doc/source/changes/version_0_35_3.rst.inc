@@ -16,6 +16,10 @@ Miscellaneous improvements
 Fixes
 ^^^^^
 
+* fixed aggregate methods (e.g. ``arr.sum()`` or ``arr.min('a')``) keeping the aggregated array
+  in memory until Python's garbage collector ran, which could use huge amounts of memory when
+  aggregating large arrays repeatedly.
+
 * fixed importing larray when pydantic 1.x is installed. Only CheckedArray,
   CheckedSession and CheckedParameters require pydantic (>= 2). This was a
   regression in larray 0.35.0.

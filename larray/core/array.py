@@ -2770,6 +2770,19 @@ class Array(ABCArray):
                 res = res_data
         return res
 
+    # convert kwargs to LGroup so that we can only use args afterwards but still keep the axis
+    # information. This is a method because a nested function calling itself would create a reference
+    # cycle (through its closure) keeping self alive until the garbage collector runs.
+    def _standardise_kw_arg(self, axis_name, key, stack_depth=1):
+        if isinstance(key, str):
+            key = _to_keys(key, stack_depth + 1)
+        if isinstance(key, tuple):
+            # XXX +2?
+            return tuple(self._standardise_kw_arg(axis_name, k, stack_depth + 1) for k in key)
+        if isinstance(key, LGroup):
+            return key
+        return self.axes[axis_name][key]
+
     # TODO: not sure about the returned type
     def _prepare_aggregate(self, op, args, kwargs=None, commutative=False, stack_depth=1) \
             -> Union[List[Union[LGroup, Axis]], AxisCollection]:
@@ -2790,17 +2803,6 @@ class Array(ABCArray):
         # Sort kwargs by axis name so that we have consistent results between runs because otherwise rounding errors
         # could lead to slightly different results even for commutative operations.
         sorted_kwargs = sorted(kwargs_items)
-
-        # convert kwargs to LGroup so that we can only use args afterwards but still keep the axis information
-        def standardise_kw_arg(axis_name, key, stack_depth=1):
-            if isinstance(key, str):
-                key = _to_keys(key, stack_depth + 1)
-            if isinstance(key, tuple):
-                # XXX +2?
-                return tuple(standardise_kw_arg(axis_name, k, stack_depth + 1) for k in key)
-            if isinstance(key, LGroup):
-                return key
-            return self.axes[axis_name][key]
 
         def to_labelgroup(key, stack_depth=1):
             if isinstance(key, str):
@@ -2830,7 +2832,8 @@ class Array(ABCArray):
                 return to_labelgroup(arg, stack_depth + 1)
 
         operations = [standardise_arg(a, stack_depth=stack_depth + 2) for a in args if a is not None] + \
-                     [standardise_kw_arg(k, v, stack_depth=stack_depth + 2) for k, v in sorted_kwargs]
+                     [self._standardise_kw_arg(k, v, stack_depth=stack_depth + 2)
+                      for k, v in sorted_kwargs]
         if not operations:
             # op() without args is equal to op(all_axes)
             operations = self.axes
