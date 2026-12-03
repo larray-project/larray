@@ -3753,7 +3753,8 @@ class Array(ABCArray):
         # nat\sex             M    F
         #      BE           0.0  1.0
         #      FO  0.6666666666  1.0
-        return self / self.sum(*axes)
+        with np.errstate(call=_method_float_error_handler):
+            return self / self.sum(*axes)
 
     def rationot0(self, *axes) -> 'Array':
         # part of the doctest is skipped because it produces a warning we do not want to have to handle within the
@@ -3829,7 +3830,8 @@ class Array(ABCArray):
              BE  40.0  60.0
              FO  20.0  80.0
         """
-        return self * 100.0 / self.sum(*axes)
+        with np.errstate(call=_method_float_error_handler):
+            return self * 100.0 / self.sum(*axes)
 
     # aggregate method decorator
     def _decorate_agg_method(npfunc, nanfunc=None, commutative=False, by_agg=False, extra_kwargs=[],
@@ -9951,6 +9953,8 @@ def zip_array_items(values, axes=None, ascending=True) -> SequenceZip:
 
 
 _default_float_error_handler = float_error_handler_factory(3)
+# for operations done inside an Array method (one more frame above the operator)
+_method_float_error_handler = float_error_handler_factory(4)
 
 
 original_float_error_settings = np.seterr(divide='call', invalid='call')
