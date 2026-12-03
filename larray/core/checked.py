@@ -11,7 +11,19 @@ from larray.util.misc import get_annotations
 
 
 class NotLoaded:
-    pass
+    """value of a declared variable for which no value was given"""
+    def __init__(self, name=None):
+        self.name = name
+
+    def _raise_no_value(self):
+        raise TypeError(f"variable '{self.name}' has no value: it was declared without a "
+                        f"default value and no value was given for it when creating the session")
+
+    def __getitem__(self, key):
+        self._raise_no_value()
+
+    def __setitem__(self, key, value):
+        self._raise_no_value()
 
 
 NOT_LOADED = NotLoaded()
@@ -386,10 +398,11 @@ This warning will become an error in a future version of larray."""
                 skip_validation = False
                 if value is NOT_LOADED:
                     if field.default is PydanticUndefined:
-                        # we actually use NOT_LOADED as the value
+                        # we actually use a NotLoaded object as the value
                         warnings.warn(f"No value passed for the declared "
                                       f"variable '{name}'",
                                       stacklevel=stacklevel + 1)
+                        value = NotLoaded(name)
                         skip_validation=True
                     else:
                         value = field.default

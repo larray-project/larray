@@ -100,6 +100,13 @@ def test_create_checkedsession_instance(meta):
     assert isinstance(cs.g, NotLoaded)
     assert isinstance(cs.f, NotLoaded)
     assert isinstance(cs.h, NotLoaded)
+    # using them says which variable has no value
+    msg = ("variable 'h' has no value: it was declared without a default value and no value was "
+           "given for it when creating the session")
+    with must_raise(TypeError, msg=msg):
+        cs.h['a0'] = 0
+    with must_raise(TypeError, msg=msg):
+        cs.h['a0']
 
     # passing a scalar to set all elements a CheckedArray
     cs = CheckedSessionExample(a=a, a01=a01, a2=a2, e=e, f=f, g=g, h=5)
