@@ -1729,6 +1729,76 @@ def test_setitem_scalar():
     assert_nparray_equal(arr.data, raw)
 
 
+def test_setitem_non_finite_into_int():
+    int_arr = ndtest(3)
+    nan_msg = ("cannot store NaN in an array with int64 dtype. Convert the destination array to "
+               "a float dtype first, for example using arr = arr.astype(float)")
+
+    # NaN scalar (also when the key selects nothing)
+    with must_raise(ValueError, nan_msg):
+        int_arr[int_arr == 0] = np.nan
+    with must_raise(ValueError, nan_msg):
+        int_arr[int_arr > 10] = np.nan
+
+    # NaN in a list, an Array or a numpy array
+    with must_raise(ValueError, nan_msg):
+        int_arr['a0,a1'] = [np.nan, 1.0]
+    with must_raise(ValueError, nan_msg):
+        int_arr['a0,a1'] = Array([np.nan, 1.0], 'a=a0,a1')
+    with must_raise(ValueError, nan_msg):
+        int_arr['a0,a1'] = np.array([np.nan, 1.0])
+
+    # infinite scalar
+    inf_msg = ("cannot store an infinite value in an array with int64 dtype. Convert the "
+               "destination array to a float dtype first, for example using "
+               "arr = arr.astype(float)")
+    with must_raise(OverflowError, inf_msg):
+        int_arr['a0'] = np.inf
+
+    # the array is left untouched
+    assert int_arr.equals(ndtest(3))
+
+
+def test_setitem_out_of_range_float_into_int():
+    int_arr = ndtest(3)
+
+    def out_of_range_msg(value, dtype, min_value, max_value):
+        return (f"cannot store {value} in an array with {dtype} dtype: it is outside the range of "
+                f"that dtype ({min_value} to {max_value}). Convert the destination array to a "
+                f"float dtype first, for example using arr = arr.astype(float)")
+
+    int64_msg = out_of_range_msg('1e+300', 'int64', -2 ** 63, 2 ** 63 - 1)
+    # scalar
+    with must_raise(OverflowError, int64_msg):
+        int_arr['a0'] = 1e300
+    # list, Array and numpy array
+    with must_raise(OverflowError, int64_msg):
+        int_arr['a0,a1'] = [1.0, 1e300]
+    with must_raise(OverflowError, int64_msg):
+        int_arr['a0,a1'] = Array([1.0, 1e300], 'a=a0,a1')
+    with must_raise(OverflowError, int64_msg):
+        int_arr['a0,a1'] = np.array([1.0, 1e300])
+    # just above the largest int64 (2 ** 63 - 1 cannot be represented as a float64)
+    with must_raise(OverflowError, out_of_range_msg('9.223372036854776e+18', 'int64',
+                                                    -2 ** 63, 2 ** 63 - 1)):
+        int_arr['a0'] = 2.0 ** 63
+    # the array is left untouched
+    assert int_arr.equals(ndtest(3))
+
+    # negative value in an unsigned array
+    uint8_arr = ndtest(3).astype(np.uint8)
+    with must_raise(OverflowError, out_of_range_msg('-1.0', 'uint8', 0, 255)):
+        uint8_arr['a0'] = -1.0
+
+    # values which are in range once truncated towards 0 are stored (with a warning)
+    with must_warn(FutureWarning, match=r'\s*Setting a subset of an array with uint8 dtype'):
+        uint8_arr['a0,a1'] = [-0.5, 255.9]
+    assert uint8_arr.data.tolist() == [0, 255, 2]
+    with must_warn(FutureWarning, match=r'\s*Setting a subset of an array with int64 dtype'):
+        int_arr['a0'] = -2.0 ** 63
+    assert int_arr['a0'] == -2 ** 63
+
+
 def test_setitem_bool_array_key(array):
     # XXX: this test is awfully slow (more than 1s)
     a, b, c, d = array.axes
