@@ -113,7 +113,7 @@ def _retarget_warn_msg(key, real_axis, current_eval=None, future_eval=None):
 
 _GROUP_AS_AGGREGATED_LABEL_MSG_TEMPLATE = \
     "Using a Group object which was used to create an aggregate to " \
-    "target its aggregated label is deprecated. " \
+    "target its aggregated label is not supported anymore. " \
     "Please use the aggregated label directly instead. " \
     "In this case, you should use {potential_tick!r} instead of " \
     "using {key!r}."
