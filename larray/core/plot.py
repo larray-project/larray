@@ -314,6 +314,11 @@ class PlotObject:
             constrained_layout = True
 
         if ax is None:
+            if subplots and layout is not None and np.prod(layout) < subplot_axes.size:
+                labels_desc = 'label' if len(subplot_axes) == 1 else 'combination of labels'
+                raise ValueError(f"the layout {layout} is too small: it has {np.prod(layout)} "
+                                 f"cell(s) but {subplot_axes.size} subplots are needed (one for "
+                                 f"each {labels_desc} of {subplot_axes})")
             fig = plt.figure(figsize=figsize, tight_layout=tight_layout, constrained_layout=constrained_layout)
             if subplots or layout is not None:
                 if layout is None:

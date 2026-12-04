@@ -6108,6 +6108,12 @@ def test_plot():
     arr.plot.hist(ax=ax)
     fig.savefig('hist.png')
 
+    # a layout with fewer cells than subplots
+    msg = ("the layout (1, 1) is too small: it has 1 cell(s) but 2 subplots are needed (one for "
+           "each label of {a})")
+    with must_raise(ValueError, msg):
+        arr.plot(subplots='a', layout=(1, 1), show=False)
+
     # large_data = np.random.randn(1000)
     # tick_v = np.random.randint(ord('a'), ord('z'), size=1000)
     # ticks = [chr(c) for c in tick_v]
