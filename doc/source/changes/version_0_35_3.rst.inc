@@ -96,6 +96,9 @@ Fixes
 * indexing an array with a key of an unsupported type (e.g. ``arr[None]``) now raises a
   TypeError instead of an AssertionError (closes :issue:`1095`).
 
+* fixed the error message when the ``layout`` given to :py:obj:`Array.plot()` has fewer cells
+  than the number of subplots. It complained about an ``ax`` argument the user did not give.
+
 * the warning about an invalid value (NaN) emitted by :py:obj:`Array.ratio()` and
   :py:obj:`Array.percent()` (e.g. when dividing 0 by a sum of 0) now points to the line calling
   them instead of a line inside larray.
