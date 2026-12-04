@@ -59,7 +59,9 @@ from larray.core.array_ops import sum, _np_op
 from larray.util.misc import (table2str, size2str, ReprString,
                               float_error_handler_factory, light_product, common_dtype,
                               renamed_to, deprecate_kwarg, LHDFStore, lazy_attribute, unique_multi, SequenceZip,
-                              Repeater, Product, ensure_no_numpy_type, exactly_one, concatenate_ndarrays)
+                              Repeater, Product, ensure_no_numpy_type, exactly_one,
+                              concatenate_ndarrays, encode_hdf_object_labels,
+                              write_hdf_object_labels)
 from larray.util.options import _OPTIONS, DISPLAY_MAXLINES, DISPLAY_EDGEITEMS, DISPLAY_WIDTH, DISPLAY_PRECISION
 from larray.util.types import Scalar
 
@@ -6915,10 +6917,34 @@ class Array(ABCArray):
         >>> a.to_hdf('test.h5', 'arrays/a')   # doctest: +SKIP
         """
         key = _translate_group_key_hdf(key)
+        # pandas pickles labels with the object dtype, except when they are all strings. To avoid
+        # that, labels of a single type are stored with their native dtype (they were always read
+        # back with it), and labels of mixed types are stored as strings (which older larray
+        # versions read back) and their actual values in extra nodes
+        axes = []
+        encoded_axes = {}
+        for i, axis in enumerate(self.axes):
+            encoded = encode_hdf_object_labels(axis.labels) if axis.dtype.kind == 'O' else None
+            if encoded is not None:
+                str_labels, type_index, values = encoded
+                if len(values) == 1:
+                    axis = Axis(values[0], axis.name)
+                else:
+                    # labels are read back by position within their axis, so the string versions
+                    # of the labels must be unique. For labels like 1 and '1', their
+                    # representations (1 and '1' with quotes) are
+                    if len(np.unique(str_labels)) != len(str_labels):
+                        str_labels = np.array([repr(label) for label in axis.labels], dtype=str)
+                    if len(np.unique(str_labels)) == len(str_labels):
+                        axis = Axis(str_labels, axis.name)
+                        encoded_axes[i] = type_index, values
+            axes.append(axis)
         with LHDFStore(filepath) as store:
-            df = self.to_frame()
+            df = Array(self.data, axes).to_frame()
 
             store.put(key, df, track_times=False)
+            for i, (type_index, values) in encoded_axes.items():
+                write_hdf_object_labels(store, key, f'larray_axis{i}_labels', type_index, values)
             attrs = store.get_storer(key).attrs
             attrs.type = 'Array'
             attrs.writer = 'LArray'

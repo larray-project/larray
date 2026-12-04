@@ -11,7 +11,7 @@ from larray.core.axis import Axis
 from larray.core.constants import nan
 from larray.core.group import Group, LGroup, _translate_group_key_hdf
 from larray.core.metadata import Metadata
-from larray.util.misc import LHDFStore, PickleDtypeWarningRewriter
+from larray.util.misc import LHDFStore, PickleDtypeWarningRewriter, read_hdf_object_labels
 from larray.util.types import Scalar
 from larray.inout.session import register_file_handler
 from larray.inout.common import FileHandler, _supported_typenames, _supported_scalars_types
@@ -111,6 +111,13 @@ def read_hdf(filepath_or_buffer, key, fill_value=nan, na=nan, sort_rows=False, s
                              fill_value=fill_value,
                              parse_header=False,
                              cartesian_prod=cartesian_prod)
+            # restore the labels which were stored as strings to avoid pickling them
+            axes_labels = [read_hdf_object_labels(store, key, f'larray_axis{i}_labels')
+                           for i in range(res.ndim)]
+            if any(labels is not None for labels in axes_labels):
+                axes = [axis if labels is None else Axis(labels, axis.name)
+                        for axis, labels in zip(res.axes, axes_labels)]
+                res = Array(res.data, axes)
             if _meta is not None:
                 res.meta = _meta
         elif _type == 'Axis':
@@ -128,6 +135,9 @@ def read_hdf(filepath_or_buffer, key, fill_value=nan, na=nan, sort_rows=False, s
                     labels = np.array([label.decode('utf-8') for label in labels], dtype='U')
                 else:
                     labels = np.char.decode(labels, 'utf-8')
+            object_labels = read_hdf_object_labels(store, key, 'larray_labels')
+            if object_labels is not None:
+                labels = object_labels
             res = Axis(labels=labels, name=name)
             res._iswildcard = attrs['wildcard']
         elif _type == 'Group':
@@ -135,8 +145,11 @@ def read_hdf(filepath_or_buffer, key, fill_value=nan, na=nan, sort_rows=False, s
                 name = str(pd_obj.name)
             if name == 'None':
                 name = None
+            object_labels = read_hdf_object_labels(store, key, 'larray_labels')
             key = pd_obj.to_numpy(copy=False)
-            if 'dtype_kind' in attrs and attrs['dtype_kind'] == 'U':
+            if object_labels is not None:
+                key = object_labels
+            elif 'dtype_kind' in attrs and attrs['dtype_kind'] == 'U':
                 key = np.char.decode(key, 'utf-8')
             axis = read_hdf(filepath_or_buffer, attrs['axis_key'])
             res = LGroup(key=key, name=name, axis=axis)

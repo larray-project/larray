@@ -889,6 +889,72 @@ class LHDFStore:
             self.warnings_catcher.__exit__(type_, value, traceback)
 
 
+def encode_hdf_object_labels(labels):
+    r"""
+    Split labels with the object dtype into one array per type, each with a native dtype, so that
+    they can be stored in an HDF file without being pickled (PyTables pickles object arrays).
+
+    Return (str_labels, type_index, values), where str_labels contains the labels converted to
+    strings and values[type_index[i]] contains label i (labels of the same type are in the same
+    order as in labels). Return None if some labels have a type without a native dtype which
+    PyTables supports (e.g. None).
+    """
+    if not len(labels):
+        return None
+    label_types = [type(label) for label in labels]
+    unique_types = list(dict.fromkeys(label_types))
+    if len(unique_types) > np.iinfo(np.int8).max:
+        return None
+    type_codes = {label_type: code for code, label_type in enumerate(unique_types)}
+    type_index = np.array([type_codes[label_type] for label_type in label_types], dtype=np.int8)
+    labels = np.asarray(labels, dtype=object)
+    values = [np.array(labels[type_index == code].tolist()) for code in range(len(unique_types))]
+    if any(type_values.dtype.kind not in 'biufcSU' for type_values in values):
+        return None
+    str_labels = np.array([str(label) for label in labels], dtype=str)
+    return str_labels, type_index, values
+
+
+def write_hdf_object_labels(store, key, name, type_index, values):
+    r"""
+    Write the labels encoded by encode_hdf_object_labels as nodes called name_* in the HDF group
+    of key.
+
+    The nodes must be arrays (not a group): pandas removes the array nodes of a group when it
+    overwrites a key (also older larray versions overwriting a key), but not its subgroups.
+    """
+    group = store.get_node(key)
+    h5file = group._v_file
+    type_index_node = h5file.create_array(group, f'{name}_type_index', obj=type_index)
+    # a numpy array (unlike a list) is stored as a native attribute, without pickling
+    type_index_node._v_attrs.dtypes = np.array([type_values.dtype.str for type_values in values],
+                                               dtype='S')
+    for code, type_values in enumerate(values):
+        # PyTables does not support unicode strings
+        if type_values.dtype.kind == 'U':
+            type_values = np.char.encode(type_values, 'utf-8')
+        h5file.create_array(group, f'{name}_values{code}', obj=type_values)
+
+
+def read_hdf_object_labels(store, key, name):
+    r"""
+    Return the labels written by write_hdf_object_labels (with the object dtype), or None if
+    there are none for this name.
+    """
+    group = store.get_node(key)
+    if f'{name}_type_index' not in group:
+        return None
+    type_index_node = group._f_get_child(f'{name}_type_index')
+    type_index = type_index_node.read()
+    labels = np.empty(len(type_index), dtype=object)
+    for code, dtype in enumerate(type_index_node._v_attrs.dtypes):
+        type_values = group._f_get_child(f'{name}_values{code}').read()
+        if np.dtype(dtype.decode('ascii')).kind == 'U':
+            type_values = np.char.decode(type_values, 'utf-8')
+        labels[type_index == code] = type_values
+    return labels
+
+
 class SequenceZip:
     """
     Represents the "combination" of several sequences.

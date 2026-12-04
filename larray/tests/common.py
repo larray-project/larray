@@ -142,6 +142,13 @@ def assert_axis_eq(axis1, axis2):
     assert axis1.equals(axis2)
 
 
+def hdf_pickled_nodes(filepath):
+    r"""Return the paths of the nodes of an HDF file which contain pickled objects."""
+    with tables.open_file(filepath) as h5file:
+        return [node._v_pathname for node in h5file.walk_nodes('/', 'VLArray')
+                if isinstance(node.atom, tables.ObjectAtom)]
+
+
 @pytest.fixture
 def meta():
     return Metadata(title='test array', description='Array used for testing', author='John Cleese',

@@ -1,7 +1,7 @@
 import pytest
 import numpy as np
 
-from larray.tests.common import assert_array_equal, needs_pytables, must_raise
+from larray.tests.common import assert_array_equal, needs_pytables, must_raise, hdf_pickled_nodes
 from larray import Array, Axis, IGroup, LGroup, LSet, read_hdf
 from larray.util.oset import OrderedSet
 
@@ -275,6 +275,22 @@ def test_h5_io_lgroup(tmp_path):
     string_group.to_hdf(fpath)
     string_group2 = read_hdf(fpath, key=string_group.name)
     assert all(string_group == string_group2)
+    # groups of an axis with object labels (round-trip with their types, without being pickled)
+    fpath_object = tmp_path / 'object_lgroups.h5'
+    mixed = Axis(np.array(['a0', 1, 2.5, False], dtype=object), 'mixed')
+    list_group = mixed[['a0', 1]] >> 'list_group'
+    list_group.to_hdf(fpath_object)
+    list_group2 = read_hdf(fpath_object, key=list_group.name)
+    list_group2_labels = list(list_group2.eval())
+    assert list_group2_labels == ['a0', 1]
+    list_group2_label_types = [type(label) for label in list_group2_labels]
+    assert list_group2_label_types == [str, int]
+    assert list_group2.axis.equals(mixed)
+    scalar_group = mixed['a0'] >> 'scalar_group'
+    scalar_group.to_hdf(fpath_object)
+    scalar_group2 = read_hdf(fpath_object, key=scalar_group.name)
+    assert list(scalar_group2.eval()) == ['a0']
+    assert hdf_pickled_nodes(fpath_object) == []
 
     # ---- specific hdf group + key ----
     hdf_group = 'my_groups'

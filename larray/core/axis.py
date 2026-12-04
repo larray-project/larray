@@ -17,7 +17,8 @@ from larray.util.oset import OrderedSet
 from larray.util.misc import (duplicates, array_lookup2, ReprString, index_by_id, renamed_to, LHDFStore,
                               lazy_attribute, _isnoneslice, unique_list, unique_multi, Product, argsort, has_duplicates,
                               exactly_one, concatenate_ndarrays)
-from larray.util.misc import first, find_names, PY312_OR_LATER
+from larray.util.misc import (first, find_names, PY312_OR_LATER, encode_hdf_object_labels,
+                              write_hdf_object_labels)
 from larray.util.types import Scalar
 
 
@@ -1557,11 +1558,22 @@ class Axis(ABCAxis):
                 raise ValueError("Argument key must be provided explicitly in case of anonymous axis")
             key = self.name
         key = _translate_group_key_hdf(key)
-        dtype_kind = self.labels.dtype.kind
-        data = np.char.encode(self.labels, 'utf-8') if dtype_kind == 'U' else self.labels
+        data = self.labels
+        dtype_kind = data.dtype.kind
+        encoded = encode_hdf_object_labels(data) if dtype_kind == 'O' else None
+        if encoded is not None:
+            # pandas pickles labels with the object dtype. To avoid that, they are stored as
+            # strings (which older larray versions read back) and their actual values in extra
+            # nodes
+            data, type_index, values = encoded
+            dtype_kind = 'U'
+        if dtype_kind == 'U':
+            data = np.char.encode(data, 'utf-8')
         s = pd.Series(data=data, name=self.name)
         with LHDFStore(filepath) as store:
             store.put(key, s, track_times=False)
+            if encoded is not None:
+                write_hdf_object_labels(store, key, 'larray_labels', type_index, values)
             store.get_storer(key).attrs.type = 'Axis'
             store.get_storer(key).attrs.dtype_kind = dtype_kind
             store.get_storer(key).attrs.wildcard = self.iswildcard

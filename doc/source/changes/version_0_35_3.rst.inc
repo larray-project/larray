@@ -79,6 +79,13 @@ Fixes
   ``axis['a1':'a4'][-1]``). It returned wrong labels or failed in many cases (negative
   positions, slices without a start or stop, groups without an end, numpy integers, ...).
 
+* fixed saving arrays with labels of mixed types (e.g. strings and numbers) to HDF files: these
+  labels were read back as strings (closes :issue:`1195`), and arrays with labels which are equal
+  in Python (e.g. ``1`` and ``True``) failed to save or were read back wrong. Labels of mixed
+  types (also those of axes and groups) are now stored with their types, instead of being
+  pickled, which made files unsafe to load from untrusted sources. Older larray versions can
+  still read these files, but get such labels as strings.
+
 * fixed writing to an Excel sheet an array of objects containing scalar (0-dimensional) numpy
   arrays (closes :issue:`873`).
 
