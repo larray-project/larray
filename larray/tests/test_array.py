@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from larray.tests.common import (
-    meta, inputpath,
+    meta, inputpath, hdf_pickled_nodes,
     assert_larray_equal, assert_larray_nan_equal, assert_larray_equiv,
     assert_nparray_equal, assert_nparray_nan_equal,
     needs_xlwings, needs_pytables, needs_xlsxwriter, needs_openpyxl,
@@ -4064,6 +4064,67 @@ def test_hdf_roundtrip(tmp_path, meta):
     num_expected = int(NUMPY_WARNS_ON_OLD_PICKLED_DTYPES)
     with must_warn(FutureWarning, msg=msg, num_expected=num_expected):
         _ = read_hdf(fpath, '__groups__/a01')
+
+
+@needs_pytables
+def test_hdf_mixed_labels(tmp_path):
+    fpath = tmp_path / 'test.h5'
+
+    def hdf_roundtrip_labels(labels):
+        r"""
+        Write an array with an axis with labels (as its first then as its last axis) in an HDF
+        file and return the labels of that axis when reading it back, checking that the array is
+        unchanged and nothing was pickled.
+        """
+        axis = Axis(np.array(labels, dtype=object), 'mixed')
+        for arr in (ndtest((axis, 'b=b0,b1')), ndtest(('b=b0,b1', axis))):
+            arr.to_hdf(fpath, 'arr')
+            assert hdf_pickled_nodes(fpath) == []
+            res = read_hdf(fpath, 'arr')
+            assert_larray_equal(res, arr)
+        return list(res.mixed.labels)
+
+    # mixed labels round-trip, types included
+    labels = hdf_roundtrip_labels(['a0', 1, 2.5, False])
+    label_types = [type(label) for label in labels]
+    assert label_types == [str, int, float, bool]
+
+    # labels which are equal in Python
+    labels = hdf_roundtrip_labels([1, True])
+    label_types = [type(label) for label in labels]
+    assert label_types == [int, bool]
+
+    # labels with the same string version
+    labels = hdf_roundtrip_labels([1, '1'])
+    label_types = [type(label) for label in labels]
+    assert label_types == [int, str]
+
+    # labels of a single type are read back with their native dtype (as in older versions)
+    int_object_axis = Axis(np.array([1, 2], dtype=object), 'int_object')
+    arr = ndtest(('b=b0,b1', int_object_axis))
+    arr.to_hdf(fpath, 'int_object_arr')
+    assert hdf_pickled_nodes(fpath) == []
+    res = read_hdf(fpath, 'int_object_arr')
+    assert res.int_object.dtype == np.int64
+
+    # overwriting the array removes the stored label types
+    arr_str_labels = ndtest(('b=b0,b1', Axis(['a0', '1', '2.5', 'False'], 'mixed')))
+    arr_str_labels.to_hdf(fpath, 'arr')
+    res = read_hdf(fpath, 'arr')
+    assert_larray_equal(res, arr_str_labels)
+
+    # files written by older versions (which pickled mixed labels) still give strings
+    arr = ndtest(('b=b0,b1', Axis(np.array(['a0', 1, 2.5, False], dtype=object), 'mixed')))
+    with pd.HDFStore(fpath) as store:
+        # the labels of both the index (axis0) and the columns (block0_items) were pickled
+        with must_warn(pd.errors.PerformanceWarning, match=r'\s*your performance may suffer as '
+                       'PyTables will pickle object types', check_file=False, num_expected=2):
+            store.put('old_arr', arr.to_frame(), track_times=False)
+        attrs = store.get_storer('old_arr').attrs
+        attrs.type = 'Array'
+        attrs.writer = 'LArray'
+    res = read_hdf(fpath, 'old_arr')
+    assert_larray_equal(res, arr_str_labels)
 
 
 @needs_pytables

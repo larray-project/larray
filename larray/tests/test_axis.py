@@ -3,7 +3,7 @@ import numpy as np
 
 from larray.tests.common import (
     assert_array_equal, assert_nparray_equal,
-    needs_pytables,
+    needs_pytables, hdf_pickled_nodes,
     must_raise, must_warn
 )
 from larray import Axis, LGroup, IGroup, read_hdf, X, ndtest
@@ -790,6 +790,32 @@ def test_h5_io(tmp_path):
     string_axis.to_hdf(fpath)
     string_axis2 = read_hdf(fpath, string_axis.name)
     assert string_axis.equals(string_axis2)
+    # object labels (round-trip with their types, without being pickled)
+    fpath_object = tmp_path / 'object_axes.h5'
+    mixed = Axis(np.array(['a0', 1, 2.5, False], dtype=object), 'mixed')
+    mixed.to_hdf(fpath_object)
+    mixed2 = read_hdf(fpath_object, mixed.name)
+    assert mixed.equals(mixed2)
+    mixed2_label_types = [type(label) for label in mixed2.labels]
+    assert mixed2_label_types == [str, int, float, bool]
+    object_str = Axis(np.array(['a0', 'a1'], dtype=object), 'object_str')
+    object_str.to_hdf(fpath_object)
+    object_str2 = read_hdf(fpath_object, object_str.name)
+    assert object_str.equals(object_str2)
+    assert object_str2.dtype == object
+    # labels which are equal in Python
+    equal = Axis(np.array([1, True], dtype=object), 'equal')
+    equal.to_hdf(fpath_object)
+    equal2 = read_hdf(fpath_object, equal.name)
+    equal2_label_types = [type(label) for label in equal2.labels]
+    assert equal2_label_types == [int, bool]
+    # labels with the same string version
+    same_str = Axis(np.array([1, '1'], dtype=object), 'same_str')
+    same_str.to_hdf(fpath_object)
+    same_str2 = read_hdf(fpath_object, same_str.name)
+    same_str2_labels = list(same_str2.labels)
+    assert same_str2_labels == [1, '1']
+    assert hdf_pickled_nodes(fpath_object) == []
 
     # ---- specific key ----
     # int axis
