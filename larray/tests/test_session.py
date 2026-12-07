@@ -334,6 +334,17 @@ def test_h5_io_str_scalars(tmp_path):
     assert res.trailing_nul_bytes == b'bytes\x00'
 
 
+@needs_pytables
+def test_h5_io_numpy_scalars(tmp_path):
+    fpath = tmp_path / 'test.h5'
+    Session(float64=np.float64(1.5), int64=np.int64(3), bool_=np.bool_(True),
+            str_=np.str_('a'), bytes_=np.bytes_(b'b')).save(fpath)
+    res = Session(fpath)
+    loaded = {name: (value, type(value)) for name, value in res.items()}
+    assert loaded == {'bool_': (True, bool), 'bytes_': (b'b', bytes), 'float64': (1.5, float),
+                      'int64': (3, int), 'str_': ('a', str)}
+
+
 @needs_openpyxl
 def test_xlsx_pandas_io(tmp_path, session, meta):
     _test_io(tmp_path, session, meta, engine='pandas_excel', ext='xlsx')

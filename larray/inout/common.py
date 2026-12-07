@@ -2,6 +2,8 @@ import os
 from datetime import date, time, datetime
 from pathlib import Path
 
+import numpy as np
+
 from typing import Union, List, Tuple, Dict
 
 from larray.core.axis import Axis
@@ -179,6 +181,9 @@ class FileHandler:
                 if display:
                     print(f'Cannot dump {key}. Dumping 0D arrays is currently not supported.')
                 continue
+            # handlers support Python scalars, not numpy scalars (even those subclassing them)
+            if isinstance(value, (np.bool_, np.number, np.str_, np.bytes_)):
+                value = value.item()
             try:
                 if display:
                     print("dumping", key, "...", end=' ')

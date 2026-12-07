@@ -91,6 +91,10 @@ Fixes
   (1 MB per column for arrays with pandas 3, see :issue:`1184`). Older larray versions can still
   read these files, but get such strings as bytes.
 
+* fixed saving numpy scalars (e.g. a single value taken from an array) in a session to an HDF or
+  pickle file: integers and booleans were silently not saved, and the other types made the whole
+  file fail to load.
+
 * fixed writing to an Excel sheet an array of objects containing scalar (0-dimensional) numpy
   arrays (closes :issue:`873`).
 
