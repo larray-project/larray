@@ -84,11 +84,12 @@ Fixes
   positions, slices without a start or stop, groups without an end, numpy integers, ...).
 
 * fixed saving arrays with labels of mixed types (e.g. strings and numbers) to HDF files: these
-  labels were read back as strings (closes :issue:`1195`), and arrays with labels which are equal
+  labels were read back as strings (see :issue:`1195`), and arrays with labels which are equal
   in Python (e.g. ``1`` and ``True``) failed to save or were read back wrong. Labels of mixed
   types (also those of axes and groups) are now stored with their types, instead of being
   pickled, which made files unsafe to load from untrusted sources. Older larray versions can
-  still read these files, but get such labels as strings.
+  still read these files, but get such labels as strings. Files written by older larray versions
+  still give such labels as strings.
 
 * strings and bytes saved to HDF files, either as single values in a session or as arrays of
   strings, are no longer pickled. Each such value or array used to take at least 1 MB in the file
