@@ -15,6 +15,10 @@ Syntax changes
 Miscellaneous improvements
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+* closing a workbook opened by :py:obj:`open_excel()` with ``visible=True`` now also quits the
+  Excel instance started for it, unless other workbooks are open in it. It used to stay open, as
+  an empty Excel window.
+
 * improved the error message when using (e.g. ``ses.arr['a0'] = 0``) a variable of a
   :py:obj:`CheckedSession` declared without a default value, when no value was given for it.
 
