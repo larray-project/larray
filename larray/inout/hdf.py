@@ -111,6 +111,8 @@ def read_hdf(filepath_or_buffer, key, fill_value=nan, na=nan, sort_rows=False, s
                              fill_value=fill_value,
                              parse_header=False,
                              cartesian_prod=cartesian_prod)
+            if 'dtype_kind' in attrs and attrs['dtype_kind'] == 'U':
+                res = Array(np.char.decode(res.data, 'utf-8'), res.axes)
             # restore the labels which were stored as strings to avoid pickling them
             axes_labels = [read_hdf_object_labels(store, key, f'larray_axis{i}_labels')
                            for i in range(res.ndim)]
@@ -157,6 +159,8 @@ def read_hdf(filepath_or_buffer, key, fill_value=nan, na=nan, sort_rows=False, s
             assert isinstance(pd_obj, pd.Series)
             # .item() returns the first element (and checks length is 1)
             res = pd_obj.item()
+            if _type == 'str' and isinstance(res, bytes):
+                res = res.decode('utf-8')
     return res
 
 
@@ -222,7 +226,13 @@ class PandasHDFHandler(FileHandler):
             #       but they are not supported for now
             value.to_hdf(self.handle, hdf_key, hdf_axis_key, *args, **kwargs)
         elif isinstance(value, _supported_scalars_types):
-            s = pd.Series(data=value)
+            data = value
+            encoded = value.encode('utf-8') if isinstance(value, str) else value
+            # pandas pickles strings and bytes, except in a numpy array of bytes, which drops
+            # trailing null bytes though
+            if isinstance(encoded, bytes) and not encoded.endswith(b'\x00'):
+                data = np.array([encoded])
+            s = pd.Series(data=data)
             self.handle.put(hdf_key, s, track_times=False)
             self.handle.get_storer(hdf_key).attrs.type = type(value).__name__
         else:

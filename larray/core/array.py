@@ -6939,8 +6939,12 @@ class Array(ABCArray):
                         axis = Axis(str_labels, axis.name)
                         encoded_axes[i] = type_index, values
             axes.append(axis)
+        data = self.data
+        # pandas pickles strings, but not bytes
+        if data.dtype.kind == 'U':
+            data = np.char.encode(data, 'utf-8')
         with LHDFStore(filepath) as store:
-            df = Array(self.data, axes).to_frame()
+            df = Array(data, axes).to_frame()
 
             store.put(key, df, track_times=False)
             for i, (type_index, values) in encoded_axes.items():
@@ -6948,6 +6952,8 @@ class Array(ABCArray):
             attrs = store.get_storer(key).attrs
             attrs.type = 'Array'
             attrs.writer = 'LArray'
+            if data is not self.data:
+                attrs.dtype_kind = 'U'
             self.meta.to_hdf(store, key)
 
     def to_stata(self, filepath_or_buffer, **kwargs) -> None:
