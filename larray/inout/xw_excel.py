@@ -80,6 +80,8 @@ if xw is not None:
             self.filepath = None
             self.new_workbook = False
             self.active_workbook = filepath == -1
+            # whether the Excel instance was started for this workbook (and is quit with it)
+            self.own_app = False
 
             if filepath is None:
                 self.new_workbook = True
@@ -137,6 +139,7 @@ if xw is not None:
 
             if app == "new":
                 app = xw.App(visible=visible, add_book=False)
+                self.own_app = True
                 if not visible:
                     _disable_screen_updates(app)
             elif app == "active":
@@ -288,8 +291,10 @@ if xw is not None:
                 self.xw_wkb.save(path=path)
 
         def close(self):
-            # Close the workbook in Excel.
-            # This will not quit the Excel instance, even if this was the last workbook of that Excel instance.
+            # Close the workbook in Excel, and quit the Excel instance if it was started for this
+            # workbook and holds no other workbook (e.g. one the user opened in it).
+            # a closed workbook does not give access to its Excel instance anymore
+            app = self.app
             if self.filepath is not None and os.path.isfile(self.xw_wkb.fullname):
                 tmp_file = self.xw_wkb.fullname
                 self.xw_wkb.close()
@@ -298,6 +303,8 @@ if xw is not None:
                 os.rename(tmp_file, self.filepath)
             else:
                 self.xw_wkb.close()
+            if self.own_app and not app.books:
+                app.quit()
 
         def __iter__(self):
             return iter([Sheet(None, None, xw_sheet)

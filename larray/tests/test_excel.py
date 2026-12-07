@@ -61,6 +61,25 @@ class TestWorkbook:
         with open_excel(visible=False) as wb:
             wb['test'] = 'content'
 
+    def test_close_quits_own_app(self):
+        # an Excel instance started for a workbook is quit when closing it
+        with open_excel(visible=False, app="new") as wb:
+            own_app = wb.app
+        assert not xw_excel.is_app_alive(own_app)
+
+        # ... unless it holds other workbooks
+        with open_excel(visible=False, app="new") as wb:
+            own_app = wb.app
+            other_book = own_app.books.add()
+        assert xw_excel.is_app_alive(own_app)
+        other_book.close()
+        own_app.quit()
+
+        # the global Excel instance is kept
+        with open_excel(visible=False):
+            pass
+        assert xw_excel.is_app_alive(xw_excel.global_app)
+
     def test_links(self):
         test_data_dir = TEST_DATA_PATH / 'excel_with_links'
         with tempfile.TemporaryDirectory() as tmp_dir_name:
