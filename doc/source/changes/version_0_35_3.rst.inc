@@ -86,6 +86,11 @@ Fixes
   pickled, which made files unsafe to load from untrusted sources. Older larray versions can
   still read these files, but get such labels as strings.
 
+* strings and bytes saved to HDF files, either as single values in a session or as arrays of
+  strings, are no longer pickled. Each such value or array used to take at least 1 MB in the file
+  (1 MB per column for arrays with pandas 3, see :issue:`1184`). Older larray versions can still
+  read these files, but get such strings as bytes.
+
 * fixed writing to an Excel sheet an array of objects containing scalar (0-dimensional) numpy
   arrays (closes :issue:`873`).
 

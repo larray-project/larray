@@ -4128,6 +4128,26 @@ def test_hdf_mixed_labels(tmp_path):
 
 
 @needs_pytables
+def test_hdf_str_data(tmp_path):
+    fpath = tmp_path / 'test.h5'
+
+    # string values round-trip without being pickled
+    for arr in (Array(['€', '', 'abc'], 'a=a0..a2'),
+                Array([['x', 'é'], ['', 'yz']], 'a=a0,a1;b=b0,b1'),
+                Array([[['x', 'é'], ['', 'yz']]], 'a=a0;b=b0,b1;c=c0,c1')):
+        arr.to_hdf(fpath, 'arr')
+        assert hdf_pickled_nodes(fpath) == []
+        res = read_hdf(fpath, 'arr')
+        assert_larray_equal(res, arr)
+
+    # overwriting a string array with a numeric array
+    arr = ndtest(3)
+    arr.to_hdf(fpath, 'arr')
+    res = read_hdf(fpath, 'arr')
+    assert_larray_equal(res, arr)
+
+
+@needs_pytables
 def test_read_hdf_missing_key():
     with must_raise(KeyError, match="No item with name 'not_there' has been found in file"):
         read_hdf(inputpath('test.h5'), 'not_there')

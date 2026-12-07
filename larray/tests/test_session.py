@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from larray.tests.common import (
-    meta, inputpath,
+    meta, inputpath, hdf_pickled_nodes,
     assert_larray_equal, assert_array_nan_equal, assert_larray_nan_equal,
     needs_xlwings, needs_pytables, needs_openpyxl,
     must_warn, must_raise,
@@ -289,7 +289,6 @@ def _add_scalars_to_session(s):
     s['s_float'] = 5.5
     s['s_bool'] = True
     s['s_str'] = 'EUR = €'
-    # pickled
     s['s_bytes'] = b'this is a byte string'
     # pickled
     s['s_date'] = date(2020, 1, 10)
@@ -307,12 +306,32 @@ def test_h5_io(tmp_path, session, meta):
     # does not work:
     # with must_warn(tables.PerformanceWarning, ...):
     # cannot use check_file=True because of the extra level from _test_io
-    # the warnings are caused by s_bytes, s_date and s_time fields which are
+    # the warnings are caused by s_date and s_time fields which are
     # pickled
     # TODO: we should avoid the pickles and thus those warnings (see #1184)
     with must_warn(Warning, match="^\nyour performance may suffer as PyTables will pickle object types that .*",
-                   num_expected=3, check_file=False):
+                   num_expected=2, check_file=False):
         _test_io(tmp_path, session, meta, engine='pandas_hdf', ext='h5')
+
+
+@needs_pytables
+def test_h5_io_str_scalars(tmp_path):
+    fpath = tmp_path / 'test.h5'
+
+    # strings and bytes round-trip without being pickled
+    Session(non_ascii_str='EUR = €', bytes=b'bytes', empty_str='').save(fpath)
+    res = Session(fpath)
+    assert res.non_ascii_str == 'EUR = €'
+    assert res.bytes == b'bytes'
+    assert res.empty_str == ''
+    assert hdf_pickled_nodes(fpath) == []
+
+    # values with trailing null bytes are kept intact (by pickling them)
+    with must_warn(Warning, match="^\nyour performance may suffer as PyTables will pickle",
+                   check_file=False):
+        Session(trailing_nul_bytes=b'bytes\x00').save(fpath)
+    res = Session(fpath)
+    assert res.trailing_nul_bytes == b'bytes\x00'
 
 
 @needs_openpyxl
